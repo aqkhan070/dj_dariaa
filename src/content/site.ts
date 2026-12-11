@@ -123,8 +123,17 @@ export const site = {
   ] as MediaSlot[],
 };
 
-/** Instagram post shown below the gallery (official Instagram embed). */
-export const instagramPost = "https://www.instagram.com/p/DgvUCpPgBdR/";
+/** "Moments together" — GITEX Global TechCation (files supplied by the site owner). */
+export const moments = {
+  title: "GITEX Global",
+  subtitle: "TechCation · Dubai",
+  photo: { src: "/media/gitex-together.jpg", alt: "DJ Darya with a guest at the GITEX Global TechCation booth" },
+  videos: [
+    { src: "/media/3.mp4", poster: "/media/posters/3.jpg", label: "Decks" },
+    { src: "/media/4.mp4", poster: "/media/posters/4.jpg", label: "Vibes" },
+    { src: "/media/2.mp4", poster: "/media/posters/2.jpg", label: "Backstage" },
+  ],
+};
 
 export const nav = [
   { id: "about", label: "About" },
