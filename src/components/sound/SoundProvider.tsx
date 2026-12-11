@@ -20,8 +20,6 @@ type SoundCtx = {
   /** On, but the browser is still waiting for a first tap/click. */
   waiting: boolean;
   toggle: () => void;
-  /** Turn sound on and start it (call inside a click/tap). */
-  start: () => void;
   /** Silence the ambient bed (e.g. when a real mix starts) for this visit. */
   stop: () => void;
   /** Subtle interaction sound — no-op when not playing. */
@@ -33,7 +31,7 @@ type SoundCtx = {
 const Ctx = createContext<SoundCtx | null>(null);
 
 /* ---- Persisted preference: on by default, "off" remembered ---- */
-const KEY = "daria-sound-v2";
+const KEY = "daria-sound";
 const subs = new Set<() => void>();
 const readPref = () => {
   try {
@@ -122,12 +120,6 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     }
   }, [playing, halt, play]);
 
-  const start = useCallback(() => {
-    writePref(true);
-    setSilenced(false);
-    play();
-  }, [play]);
-
   const stop = useCallback(() => {
     halt();
     setSilenced(true);
@@ -140,8 +132,8 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   const getAnalyser = useCallback(() => (playing ? engine.current?.analyser ?? null : null), [playing]);
 
   const value = useMemo(
-    () => ({ on, playing, waiting: on && !running, toggle, start, stop, blip, getAnalyser }),
-    [on, playing, running, toggle, start, stop, blip, getAnalyser],
+    () => ({ on, playing, waiting: on && !running, toggle, stop, blip, getAnalyser }),
+    [on, playing, running, toggle, stop, blip, getAnalyser],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
