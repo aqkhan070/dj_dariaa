@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import { upload } from "@vercel/blob/client";
+import { upload, uploadPresigned } from "@vercel/blob/client";
 import {
   CalendarDays,
   Check,
@@ -57,7 +57,7 @@ type Props = {
   items: CmsItem[];
   settings: Settings;
   bookings: Booking[];
-  uploadMode: "blob" | "local";
+  uploadMode: "blob" | "presigned" | "local";
   readOnly: boolean;
 };
 
@@ -161,7 +161,7 @@ function Uploader({
 }: {
   name: string;
   accept: string;
-  mode: "blob" | "local";
+  mode: "blob" | "presigned" | "local";
   onType?: (t: "image" | "video" | "audio") => void;
   label: string;
 }) {
@@ -176,8 +176,8 @@ function Uploader({
     setPct(0);
     try {
       let out: string;
-      if (mode === "blob") {
-        const res = await upload(`uploads/${file.name}`, file, {
+      if (mode !== "local") {
+        const res = await (mode === "presigned" ? uploadPresigned : upload)(`uploads/${file.name}`, file, {
           access: "public",
           handleUploadUrl: "/api/admin/upload",
           multipart: file.size > 20 * 1024 * 1024,
@@ -245,7 +245,7 @@ function Uploader({
 
 /* ---------------- content ---------------- */
 
-function ContentTab({ kind, items, uploadMode }: { kind: ItemKind; items: CmsItem[]; uploadMode: "blob" | "local" }) {
+function ContentTab({ kind, items, uploadMode }: { kind: ItemKind; items: CmsItem[]; uploadMode: "blob" | "presigned" | "local" }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(addItem, {});
   const [mediaType, setMediaType] = useState<"image" | "video" | "audio">(kind === "song" ? "audio" : "image");
   const [formKey, setFormKey] = useState(0);

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
 import { readBookings, readCmsFresh } from "@/lib/cms/data";
-import { blobEnabled } from "@/lib/cms/store";
+import { blobEnabled, blobHasRwToken } from "@/lib/cms/store";
 import { readIgAuth, refreshIgTokenIfDue } from "@/lib/instagram";
 import { AdminApp } from "./AdminApp";
 
@@ -24,7 +24,7 @@ async function Dashboard() {
       items={cms.items}
       settings={cms.settings}
       bookings={bookings}
-      uploadMode={blob ? "blob" : "local"}
+      uploadMode={blobHasRwToken() ? "blob" : blob ? "presigned" : "local"}
       readOnly={!blob && !!process.env.VERCEL}
       instagram={{
         connected: !!(ig?.token || process.env.INSTAGRAM_ACCESS_TOKEN),

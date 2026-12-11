@@ -1,37 +1,45 @@
 import "server-only";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 
 /**
  * File storage, no database.
  *
  * - Locally (or any server with a writable disk): JSON files in /data and
  *   uploads in /data/uploads (served at /uploads/<file>).
- * - On Vercel the disk is read-only, so when BLOB_READ_WRITE_TOKEN is set
- *   (Vercel → Storage → Blob → connect to project) the same JSON files and
- *   uploads are kept in Vercel Blob file storage instead.
+ * - On Vercel the disk is read-only, so when a Blob store is connected
+ *   (Vercel → Storage → Blob → Connect) the same JSON files and uploads are
+ *   kept in Vercel Blob file storage instead. Both connection styles work:
+ *   BLOB_READ_WRITE_TOKEN (classic) or BLOB_STORE_ID + Vercel OIDC (new).
  */
-export const blobEnabled = () => !!process.env.BLOB_READ_WRITE_TOKEN;
+export const blobEnabled = () => !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+/** Classic read-write token available (client uploads via handleUpload). */
+export const blobHasRwToken = () => !!process.env.BLOB_READ_WRITE_TOKEN;
 
 const DATA_DIR = path.join(process.cwd(), "data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 
-/** Unguessable folder so the JSON files can't be fetched by URL. */
-const blobDir = () =>
-  "cms-" +
-  createHash("sha256")
-    .update(process.env.BLOB_READ_WRITE_TOKEN ?? "")
-    .digest("hex")
-    .slice(0, 24);
+/**
+ * JSON files are written with a random suffix, so their URLs can't be guessed;
+ * the newest one is found with an authenticated list() call.
+ */
+const PREFIX = "cms/";
+async function versions(name: string) {
+  const { blobs } = await list({ prefix: `${PREFIX}${name.replace(/\.json$/, "")}` });
+  return blobs.sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
+}
 
 export async function readJson<T>(name: string, fallback: T): Promise<T> {
   try {
     if (blobEnabled()) {
-      const res = await get(`${blobDir()}/${name}`, { access: "public", useCache: false });
-      if (res?.statusCode === 200 && res.stream) {
-        return JSON.parse(await new Response(res.stream).text()) as T;
+      const [latest] = await versions(name);
+      if (latest) {
+        const res = await get(latest.url, { access: "public", useCache: false });
+        if (res?.statusCode === 200 && res.stream) {
+          return JSON.parse(await new Response(res.stream).text()) as T;
+        }
       }
       // First run on Blob: fall back to the file shipped with the repo.
     }
@@ -45,13 +53,15 @@ export async function readJson<T>(name: string, fallback: T): Promise<T> {
 export async function writeJson(name: string, data: unknown) {
   const body = JSON.stringify(data, null, 2);
   if (blobEnabled()) {
-    await put(`${blobDir()}/${name}`, body, {
+    const saved = await put(`${PREFIX}${name}`, body, {
       access: "public",
       contentType: "application/json",
-      addRandomSuffix: false,
-      allowOverwrite: true,
+      addRandomSuffix: true,
       cacheControlMaxAge: 60,
     });
+    // Keep only the newest copy.
+    const old = (await versions(name)).filter((b) => b.url !== saved.url).map((b) => b.url);
+    if (old.length) await del(old).catch(() => {});
     return;
   }
   try {

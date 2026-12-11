@@ -1,14 +1,24 @@
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { issueSignedToken } from "@vercel/blob";
+import {
+  handleUpload,
+  handleUploadPresigned,
+  type HandleUploadBody,
+  type HandleUploadPresignedBody,
+} from "@vercel/blob/client";
 import { isAdmin } from "@/lib/auth";
-import { saveLocalUpload, blobEnabled } from "@/lib/cms/store";
+import { blobEnabled, blobHasRwToken, saveLocalUpload } from "@/lib/cms/store";
 
 const TYPES = ["image/", "video/", "audio/"];
+const ALLOWED = ["image/*", "video/*", "audio/*"];
 const MAX = 200 * 1024 * 1024; // 200 MB
+
+export type UploadMode = "blob" | "presigned" | "local";
+const mode = (): UploadMode => (blobHasRwToken() ? "blob" : blobEnabled() ? "presigned" : "local");
 
 /** GET → which upload mode the admin UI should use. */
 export async function GET() {
   if (!(await isAdmin())) return Response.json({ error: "unauthorized" }, { status: 401 });
-  return Response.json({ mode: blobEnabled() ? "blob" : "local" });
+  return Response.json({ mode: mode() });
 }
 
 export async function POST(request: Request) {
@@ -31,19 +41,34 @@ export async function POST(request: Request) {
     }
   }
 
-  // Vercel Blob: browser uploads directly; this route only issues the token.
-  const body = (await request.json()) as HandleUploadBody;
+  const body = (await request.json()) as HandleUploadBody | HandleUploadPresignedBody;
   try {
+    // New-style Blob connection (OIDC): presigned browser uploads.
+    if (body.type === "blob.generate-presigned-url") {
+      const result = await handleUploadPresigned({
+        body: body as HandleUploadPresignedBody,
+        request,
+        getSignedToken: async (pathname) => {
+          if (!(await isAdmin())) throw new Error("Not signed in.");
+          const token = await issueSignedToken({
+            pathname,
+            operations: ["put"],
+            allowedContentTypes: ALLOWED,
+            maximumSizeInBytes: MAX,
+          });
+          return { token, urlOptions: { addRandomSuffix: true, allowedContentTypes: ALLOWED, maximumSizeInBytes: MAX } };
+        },
+      });
+      return Response.json(result);
+    }
+
+    // Classic read-write token: client token uploads.
     const result = await handleUpload({
-      body,
+      body: body as HandleUploadBody,
       request,
       onBeforeGenerateToken: async () => {
         if (!(await isAdmin())) throw new Error("Not signed in.");
-        return {
-          allowedContentTypes: ["image/*", "video/*", "audio/*"],
-          maximumSizeInBytes: MAX,
-          addRandomSuffix: true,
-        };
+        return { allowedContentTypes: ALLOWED, maximumSizeInBytes: MAX, addRandomSuffix: true };
       },
       onUploadCompleted: async () => {},
     });
