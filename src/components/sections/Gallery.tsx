@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
-import { site, type MediaSlot } from "@/content/site";
+import { ArrowUpRight, X } from "lucide-react";
+import { instagramPost, site, type MediaSlot } from "@/content/site";
 import { gsap } from "@/lib/gsap";
 import { useReveal } from "@/lib/useReveal";
 import { SectionHeading } from "../ui/SectionHeading";
@@ -98,6 +98,40 @@ export function Gallery() {
           <div className="flex shrink-0 items-center pr-5 md:pr-10" aria-hidden>
             <span className="font-display text-[12vw] leading-none text-outline-red md:text-[8vw]">DXB.</span>
           </div>
+        </div>
+      </div>
+
+      {/* Instagram post (official embed) */}
+      <div className="mx-auto grid max-w-[1440px] grid-cols-12 items-center gap-x-6 gap-y-10 px-5 pb-28 md:px-10 md:pb-44">
+        <div className="col-span-12 md:col-span-5">
+          <p data-reveal className="flex items-center gap-4 text-[11px] tracking-[0.35em] text-mute uppercase">
+            <span className="text-crimson">IG</span>
+            <span className="h-px w-10 bg-bone/20" aria-hidden />
+            On Instagram
+          </p>
+          <p data-reveal className="mt-6 font-display text-[clamp(2.8rem,6vw,5.5rem)] leading-[0.9] text-bone">
+            Moments <span className="text-crimson">together.</span>
+          </p>
+          <a
+            data-reveal
+            href={instagramPost}
+            target="_blank"
+            rel="noreferrer"
+            className="group mt-8 inline-flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone uppercase"
+          >
+            <span className="border-b border-crimson pb-1">View post on Instagram</span>
+            <ArrowUpRight className="size-4 transition-transform group-hover:rotate-45" strokeWidth={1.5} />
+          </a>
+        </div>
+        <div data-reveal className="col-span-12 flex justify-center md:col-span-6 md:col-start-7">
+          <iframe
+            title="DJ Darya — Instagram post"
+            src={`${instagramPost}embed/captioned/`}
+            loading="lazy"
+            allowTransparency
+            scrolling="no"
+            className="h-[680px] w-full max-w-[420px] overflow-hidden rounded-sm border border-bone/10 bg-bone"
+          />
         </div>
       </div>
 

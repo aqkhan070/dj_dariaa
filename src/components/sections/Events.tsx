@@ -91,7 +91,7 @@ export function Events() {
               <div className="absolute inset-0">
                 {video ? (
                   <iframe
-                    title={`DJ Daria — ${youtube.title} (YouTube)`}
+                    title={`DJ Darya — ${youtube.title} (YouTube)`}
                     src={`https://www.youtube-nocookie.com/embed/videoseries?list=${youtube.playlistId}&autoplay=1&rel=0`}
                     allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                     allowFullScreen
@@ -110,7 +110,7 @@ export function Events() {
                   >
                     <Image
                       src={youtube.thumb}
-                      alt="DJ Daria live set"
+                      alt="DJ Darya live set"
                       fill
                       sizes="(min-width:768px) 66vw, 100vw"
                       className="object-cover transition-transform duration-[1.6s] ease-(--ease-out-expo) group-hover:scale-105"

@@ -89,7 +89,7 @@ export function Hero() {
     <section
       ref={root}
       id="top"
-      aria-label="DJ Daria — introduction"
+      aria-label="DJ Darya — introduction"
       className="relative h-[100svh] min-h-[620px] overflow-hidden bg-ink"
     >
       {/* ---------- Atmosphere ---------- */}
@@ -167,7 +167,7 @@ export function Hero() {
           </div>
 
           <h1 data-title className="relative flex justify-center font-display leading-[0.78] tracking-[-0.005em]">
-            <span className="sr-only">DJ Daria</span>
+            <span className="sr-only">DJ Darya</span>
             <span aria-hidden className="flex text-[48vw] md:text-[clamp(7.5rem,37vw,34rem)]">
               {site.name.split("").map((c, i) => (
                 <span key={i} className="inline-block overflow-hidden pb-[0.04em]">
@@ -199,7 +199,7 @@ export function Hero() {
               <CTA onClick={() => scrollToId("about")} variant="ghost">
                 Explore my world
               </CTA>
-              <CTA onClick={() => scrollToId("booking")}>Book DJ Daria</CTA>
+              <CTA onClick={() => scrollToId("booking")}>Book DJ Darya</CTA>
             </div>
           </div>
         </div>

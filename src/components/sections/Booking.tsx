@@ -52,7 +52,7 @@ export function Booking() {
       }
       if (json.error === "not_configured") {
         setDraft(
-          `Booking inquiry — DJ Daria\n\nName: ${data.name}\nEmail: ${data.email}\nDate: ${data.date}\nLocation: ${data.location}\n\n${data.message}`,
+          `Booking inquiry — DJ Darya\n\nName: ${data.name}\nEmail: ${data.email}\nDate: ${data.date}\nLocation: ${data.location}\n\n${data.message}`,
         );
         setStatus("fallback");
         return;
@@ -83,7 +83,7 @@ export function Booking() {
             id="booking-h"
             index="05"
             kicker="Booking"
-            lines={["Book", <span key="d" className="text-crimson">Daria.</span>]}
+            lines={["Book", <span key="d" className="text-crimson">Darya.</span>]}
           />
           <p data-reveal className="mt-10 max-w-md text-[15px] leading-relaxed text-mute">
             Club nights, private events and international dates. Share the essentials and the team will come
@@ -115,7 +115,7 @@ export function Booking() {
               <motion.div key="fallback" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="border-t border-bone/15 pt-10" role="status">
                 <p className="font-display text-5xl text-bone">Almost there.</p>
                 <p className="mt-4 max-w-md text-mute">
-                  The booking inbox isn’t connected yet. Copy your inquiry and send it to Daria on Instagram.
+                  The booking inbox isn’t connected yet. Copy your inquiry and send it to Darya on Instagram.
                 </p>
                 <pre className="mt-6 max-h-48 overflow-auto border border-bone/10 bg-char/60 p-4 text-xs whitespace-pre-wrap text-bone/80" data-lenis-prevent>
                   {draft}

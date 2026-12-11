@@ -58,7 +58,7 @@ export function Footer() {
 
       <div aria-hidden className="pointer-events-none mt-16 flex justify-center select-none">
         <span className="font-display text-[34vw] leading-[0.75] text-transparent [-webkit-text-stroke:1px_rgb(181_18_38/0.35)]">
-          DARIA
+          DARYA
         </span>
       </div>
 

@@ -17,11 +17,11 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "DJ DARIA — Dubai · International DJ · Open Format",
+  title: "DJ DARYA — Dubai · International DJ · Open Format",
   description:
-    "Official site of DJ Daria (Darya Alizadeh). Born and raised in the UAE, resident DJ in Dubai. Mixes, events and booking.",
+    "Official site of DJ Darya (Darya Alizadeh). Born and raised in the UAE, resident DJ in Dubai. Mixes, events and booking.",
   openGraph: {
-    title: "DJ DARIA — Dubai",
+    title: "DJ DARYA — Dubai",
     description: "International DJ · Open Format · Techno at heart.",
     type: "website",
   },

@@ -22,7 +22,7 @@ export function About() {
         <SectionHeading
           id="about-h"
           index="01"
-          kicker="About Daria"
+          kicker="About Darya"
           className="col-span-12 lg:col-span-8"
           lines={[
             "Born & raised",

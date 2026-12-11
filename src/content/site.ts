@@ -33,7 +33,7 @@ export const socials: Social[] = [
 ];
 
 export const site = {
-  name: "DARIA",
+  name: "DARYA",
   fullName: "Darya Alizadeh",
   handle: "@dj.daria.dxb",
   label: ["Dubai", "International DJ", "Open Format"],
@@ -59,7 +59,7 @@ export const site = {
     intro:
       "An international DJ based in Dubai — born and raised in the UAE, performing worldwide since 2022.",
     body: [
-      "Daria launched her career in Kazakhstan and has since developed a distinctive sound and an energetic, crowd-focused style. Drawn to driving basslines, hypnotic rhythms and infectious energy, she builds musical journeys that connect with the room.",
+      "Darya launched her career in Kazakhstan and has since developed a distinctive sound and an energetic, crowd-focused style. Drawn to driving basslines, hypnotic rhythms and infectious energy, she builds musical journeys that connect with the room.",
       "Known for her versatility and ability to read the crowd, she brings her signature energy to clubs, luxury venues, festivals, private events and international stages — and holds a residency at @miamiedubai.",
     ],
     facts: [
@@ -71,7 +71,7 @@ export const site = {
     ],
     portrait: {
       src: "/media/daria-portrait.jpg",
-      alt: "Portrait of DJ Daria",
+      alt: "Portrait of DJ Darya",
       placeholder: "Authentic portrait",
       position: "50% 30%",
     } as MediaSlot,
@@ -80,7 +80,7 @@ export const site = {
   music: {
     featured: {
       title: "DJaneMag UAE × Live Nation UAE",
-      artist: "DJ Daria",
+      artist: "DJ Darya",
       blurb: "An Afro House journey — deep rhythms, hypnotic grooves, powerful percussion and driving Afro Tech.",
       url: "https://soundcloud.com/djdariadxb/djanemag-uae-x-live-nation-uae",
       trackId: "2441548194",
@@ -112,17 +112,19 @@ export const site = {
      */
     dates: [] as { date: string; title: string; venue: string; city: string }[],
     media: [
-      { src: "/media/daria-decks.jpg", alt: "DJ Daria at the decks", placeholder: "Performance photo", position: "60% 30%" },
+      { src: "/media/darya-closeup.jpg", alt: "DJ Darya close-up", placeholder: "Performance photo", position: "50% 40%" },
     ] as MediaSlot[],
   },
 
   gallery: [
-    { src: "/media/daria-djanemag.jpg", alt: "DJ Daria — DJaneMag UAE × Live Nation UAE showcase", placeholder: "", position: "50% 30%" },
-    { src: "/media/daria-decks.jpg", alt: "DJ Daria performing at the decks", placeholder: "", position: "60% 40%" },
-    { src: "/media/daria-live.jpg", alt: "DJ Daria live set", placeholder: "", position: "50% 40%" },
-    { src: "/media/daria-portrait.jpg", alt: "DJ Daria portrait", placeholder: "", position: "50% 25%" },
+    { src: "/media/daria-djanemag.jpg", alt: "DJ Darya — DJaneMag UAE × Live Nation UAE showcase", placeholder: "", position: "50% 30%" },
+    { src: "/media/daria-live.jpg", alt: "DJ Darya live set", placeholder: "", position: "50% 40%" },
+    { src: "/media/daria-portrait.jpg", alt: "DJ Darya portrait", placeholder: "", position: "50% 25%" },
   ] as MediaSlot[],
 };
+
+/** Instagram post shown below the gallery (official Instagram embed). */
+export const instagramPost = "https://www.instagram.com/p/DgvUCpPgBdR/";
 
 export const nav = [
   { id: "about", label: "About" },

@@ -63,7 +63,7 @@ export function Preloader() {
       <div data-pl-bot className="absolute inset-x-0 bottom-0 h-1/2 bg-ink" />
       <div data-pl-inner className="absolute inset-0 flex flex-col items-center justify-center gap-6">
         <div data-pl-word className="flex overflow-hidden font-display text-[13px] tracking-[0.6em] text-mute">
-          {"DARIA — DUBAI".split("").map((c, i) => (
+          {"DARYA — DUBAI".split("").map((c, i) => (
             <span key={i} className="inline-block whitespace-pre">
               {c}
             </span>

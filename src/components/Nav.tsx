@@ -87,9 +87,9 @@ export function Nav() {
             type="button"
             onClick={() => go("top")}
             className="font-display text-2xl leading-none tracking-[0.12em] text-bone"
-            aria-label="DJ Daria — back to top"
+            aria-label="DJ Darya — back to top"
           >
-            DARIA<span className="text-crimson">.</span>
+            DARYA<span className="text-crimson">.</span>
           </button>
 
           <ul className="hidden items-center gap-9 lg:flex">
