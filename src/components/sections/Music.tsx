@@ -4,14 +4,45 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { Play, Pause, ArrowUpRight, X } from "lucide-react";
-import { site, socials } from "@/content/site";
+import { site } from "@/content/site";
+import type { CmsItem } from "@/lib/cms/types";
 import { useReveal } from "@/lib/useReveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Visualizer } from "../sound/Visualizer";
 import { useSound } from "../sound/SoundProvider";
-import { SocialIcon } from "../ui/SocialIcon";
 
-export function Music() {
+type Player = { kind: "mixcloud" | "soundcloud" | "youtube" | "audio"; src: string };
+type Track = { key: string; title: string; date: string; cover: string | null; player: Player | null; link?: string };
+
+function playerFor(link?: string, audio?: string): Player | null {
+  if (audio) return { kind: "audio", src: audio };
+  if (!link) return null;
+  try {
+    const u = new URL(link);
+    if (u.hostname.includes("mixcloud.com")) return { kind: "mixcloud", src: u.pathname };
+    if (u.hostname.includes("soundcloud.com")) return { kind: "soundcloud", src: link };
+    if (u.hostname.includes("youtube.com") || u.hostname === "youtu.be") {
+      const id = u.hostname === "youtu.be" ? u.pathname.slice(1) : u.searchParams.get("v");
+      if (id) return { kind: "youtube", src: id };
+    }
+  } catch {}
+  return null;
+}
+
+function playerSrc(p: Player) {
+  switch (p.kind) {
+    case "mixcloud":
+      return `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&autoplay=1&feed=${encodeURIComponent(p.src)}`;
+    case "soundcloud":
+      return `https://w.soundcloud.com/player/?url=${encodeURIComponent(p.src)}&color=%23b51226&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false`;
+    case "youtube":
+      return `https://www.youtube-nocookie.com/embed/${p.src}?autoplay=1&rel=0`;
+    default:
+      return p.src;
+  }
+}
+
+export function Music({ songs = [] }: { songs?: CmsItem[] }) {
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
   const { playing: on, toggle, stop } = useSound();
@@ -32,7 +63,18 @@ export function Music() {
     return () => window.removeEventListener("blur", onBlur);
   }, [stop]);
 
-  const active = mixes.find((m) => m.key === mix);
+  const tracks: Track[] = [
+    ...songs.map((s) => ({
+      key: s.id,
+      title: s.title,
+      date: (s.date ?? s.createdAt).slice(0, 7),
+      cover: s.thumbnail ?? null,
+      player: playerFor(s.link, s.media?.type === "audio" ? s.media.url : undefined),
+      link: s.link,
+    })),
+    ...mixes.map((m) => ({ key: m.key, title: m.title, date: m.date, cover: m.cover, player: { kind: "mixcloud" as const, src: m.key } })),
+  ];
+  const active = tracks.find((m) => m.key === mix);
 
   return (
     <section ref={ref} id="music" aria-labelledby="music-h" className="relative overflow-hidden bg-char/40 py-28 md:py-44">
@@ -97,7 +139,7 @@ export function Music() {
         <div className="mt-20 md:mt-28">
           <div data-reveal className="mb-6 flex items-end justify-between">
             <p className="text-[10px] tracking-[0.35em] text-mute uppercase">
-              Mix archive <span className="text-crimson">/</span> Mixcloud
+              Mixes & tracks <span className="text-crimson">/</span> Mixcloud · SoundCloud
             </p>
             <a
               href={site.links.mixcloud}
@@ -109,13 +151,17 @@ export function Music() {
             </a>
           </div>
           <ul className="border-t border-bone/10">
-            {mixes.map((m, i) => {
+            {tracks.map((m, i) => {
               const isActive = m.key === mix;
               return (
                 <li key={m.key} data-reveal data-delay={i * 0.04}>
                   <button
                     type="button"
                     onClick={() => {
+                      if (!m.player) {
+                        if (m.link) window.open(m.link, "_blank", "noopener");
+                        return;
+                      }
                       stop();
                       setMix(isActive ? null : m.key);
                     }}
@@ -125,7 +171,9 @@ export function Music() {
                   >
                     <span className="hidden text-[10px] tracking-[0.3em] text-mute md:block">{String(i + 1).padStart(2, "0")}</span>
                     <span className="relative size-14 overflow-hidden bg-char md:size-16">
-                      <Image src={m.cover} alt="" fill sizes="64px" className="object-cover transition-transform duration-700 group-hover:scale-110" />
+                      {m.cover && (
+                        <Image src={m.cover} alt="" fill sizes="64px" unoptimized={!m.cover.startsWith("/media/")} className="object-cover transition-transform duration-700 group-hover:scale-110" />
+                      )}
                       <span className={`absolute inset-0 grid place-items-center bg-ink/60 transition-opacity ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
                         {isActive ? <Pause className="size-4 text-bone" /> : <Play className="size-4 fill-bone text-bone" />}
                       </span>
@@ -158,31 +206,6 @@ export function Music() {
           </div>
         </div>
 
-        {/* Platforms */}
-        <div className="mt-20 grid grid-cols-2 gap-px overflow-hidden border border-bone/10 bg-bone/10 lg:grid-cols-3">
-          {socials.map((s) => (
-            <a
-              key={s.id}
-              href={s.url}
-              target="_blank"
-              rel="noreferrer"
-              data-reveal
-              className="group relative flex items-center justify-between overflow-hidden bg-ink p-5 md:p-8"
-            >
-              <span className="absolute inset-0 origin-bottom scale-y-0 bg-wine transition-transform duration-700 ease-(--ease-out-expo) group-hover:scale-y-100" />
-              <span className="relative flex min-w-0 items-center gap-3 md:gap-4">
-                <span className="text-crimson transition-colors group-hover:text-bone">
-                  <SocialIcon id={s.id} className="size-5" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-display text-2xl tracking-wide text-bone md:text-3xl">{s.label}</span>
-                  <span className="block truncate text-[10px] tracking-[0.25em] text-mute uppercase group-hover:text-bone/80">{s.handle}</span>
-                </span>
-              </span>
-              <ArrowUpRight className="relative hidden size-6 shrink-0 text-bone/60 transition-transform duration-500 group-hover:rotate-45 group-hover:text-bone sm:block" strokeWidth={1.25} />
-            </a>
-          ))}
-        </div>
       </div>
 
       {/* Sticky Mixcloud mini-player */}
@@ -196,15 +219,30 @@ export function Music() {
             className="fixed inset-x-0 bottom-0 z-40 border-t border-crimson/40 bg-ink/95 backdrop-blur"
           >
             <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-3 py-2 md:px-10">
-              <iframe
-                key={active.key}
-                title={`${active.title} — Mixcloud player`}
-                src={`https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&autoplay=1&feed=${encodeURIComponent(active.key)}`}
-                width="100%"
-                height="60"
-                allow="autoplay; encrypted-media"
-                className="block flex-1"
-              />
+              {active.player?.kind === "audio" ? (
+                <audio key={active.key} src={active.player.src} controls autoPlay className="block h-12 flex-1" aria-label={`${active.title} — audio player`} />
+              ) : active.player?.kind === "youtube" ? (
+                <div className="flex flex-1 items-center gap-4">
+                  <iframe
+                    key={active.key}
+                    title={`${active.title} — YouTube player`}
+                    src={playerSrc(active.player)}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    className="block aspect-video h-24 md:h-32"
+                  />
+                  <span className="truncate font-display text-2xl text-bone">{active.title}</span>
+                </div>
+              ) : active.player ? (
+                <iframe
+                  key={active.key}
+                  title={`${active.title} — player`}
+                  src={playerSrc(active.player)}
+                  width="100%"
+                  height={active.player.kind === "soundcloud" ? 120 : 60}
+                  allow="autoplay; encrypted-media"
+                  className="block flex-1"
+                />
+              ) : null}
               <button type="button" onClick={() => setMix(null)} aria-label="Close player" className="p-2 text-bone/70 hover:text-crimson">
                 <X className="size-5" strokeWidth={1.5} />
               </button>

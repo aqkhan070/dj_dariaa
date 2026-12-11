@@ -1,11 +1,13 @@
 "use client";
 
 import { ArrowUp } from "lucide-react";
-import { nav, site, socials } from "@/content/site";
+import { nav, phoneDigits, site, socials } from "@/content/site";
+import type { Settings } from "@/lib/cms/types";
 import { scrollToId } from "../SmoothScroll";
 import { SocialIcon } from "../ui/SocialIcon";
 
-export function Footer() {
+export function Footer({ settings }: { settings: Settings }) {
+  const wa = phoneDigits(settings.whatsapp);
   return (
     <footer className="relative overflow-hidden border-t border-bone/10 bg-ink pt-20 pb-8">
       <div className="mx-auto max-w-[1440px] px-5 md:px-10">
@@ -39,7 +41,7 @@ export function Footer() {
             {socials.map((so) => (
               <a
                 key={so.id}
-                href={so.url}
+                href={so.href}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone/80 uppercase hover:text-crimson"
@@ -47,9 +49,14 @@ export function Footer() {
                 <SocialIcon id={so.id} /> {so.label}
               </a>
             ))}
-            {site.bookingEmail && (
-              <a href={`mailto:${site.bookingEmail}`} className="block text-[11px] tracking-[0.2em] text-bone/80 hover:text-crimson">
-                {site.bookingEmail}
+            {wa && (
+              <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone/80 uppercase hover:text-crimson">
+                <SocialIcon id="whatsapp" /> WhatsApp
+              </a>
+            )}
+            {settings.bookingEmail && (
+              <a href={`mailto:${settings.bookingEmail}`} className="block text-[11px] tracking-[0.2em] text-bone/80 hover:text-crimson">
+                {settings.bookingEmail}
               </a>
             )}
           </div>

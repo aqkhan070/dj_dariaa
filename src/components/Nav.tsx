@@ -180,7 +180,7 @@ export function Nav() {
               <ul className="flex items-center gap-4">
                 {socials.map((so) => (
                   <li key={so.id}>
-                    <a href={so.url} target="_blank" rel="noreferrer" aria-label={so.label} className="text-bone/70 hover:text-crimson">
+                    <a href={so.href} target="_blank" rel="noreferrer" aria-label={`${so.label} — ${so.action}`} className="text-bone/70 hover:text-crimson">
                       <SocialIcon id={so.id} className="size-[18px]" />
                     </a>
                   </li>

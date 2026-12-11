@@ -1,140 +1,227 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
-import { site, type MediaSlot } from "@/content/site";
-import { gsap } from "@/lib/gsap";
+import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
+import { site, type GalleryTile } from "@/content/site";
+import type { CmsItem } from "@/lib/cms/types";
 import { useReveal } from "@/lib/useReveal";
 import { SectionHeading } from "../ui/SectionHeading";
-import { Media } from "../ui/Media";
-import { Moments } from "./Moments";
+import { InstagramFeed } from "./InstagramFeed";
 
-const shapes = [
-  "w-[72vw] md:w-[30vw] aspect-[4/5]",
-  "w-[64vw] md:w-[26vw] aspect-square md:self-end",
-  "w-[84vw] md:w-[46vw] aspect-[16/10] md:self-start md:mt-16",
-  "w-[64vw] md:w-[26vw] aspect-[3/4] md:self-end",
-];
+type Filter = "all" | "image" | "video";
 
-export function Gallery() {
-  const ref = useRef<HTMLElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-  const pin = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<MediaSlot | null>(null);
-  useReveal(ref);
-
-  // Desktop: pinned horizontal travel. Mobile/reduced motion: native swipe row.
+/** Muted looping clip that only plays while on screen. */
+function Clip({ tile }: { tile: GalleryTile }) {
+  const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
-      const t = track.current!;
-      const dist = () => t.scrollWidth - window.innerWidth;
-      gsap.to(t, {
-        x: () => -dist(),
-        ease: "none",
-        scrollTrigger: {
-          trigger: pin.current,
-          start: "top top",
-          end: () => `+=${dist()}`,
-          pin: true,
-          scrub: 0.6,
-          invalidateOnRefresh: true,
-        },
-      });
-      gsap.utils.toArray<HTMLElement>("[data-g-inner]").forEach((inner) => {
-        gsap.fromTo(inner, { xPercent: -8 }, {
-          xPercent: 8,
-          ease: "none",
-          scrollTrigger: { trigger: pin.current, start: "top top", end: () => `+=${dist()}`, scrub: true },
-        });
-      });
-    });
-    return () => mm.revert();
+    const v = ref.current;
+    if (!v) return;
+    const io = new IntersectionObserver(
+      ([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()),
+      { threshold: 0.35 },
+    );
+    io.observe(v);
+    return () => io.disconnect();
   }, []);
+  return (
+    <video
+      ref={ref}
+      src={tile.src}
+      poster={tile.poster}
+      muted
+      loop
+      playsInline
+      preload="none"
+      aria-label={tile.alt}
+      width={tile.w}
+      height={tile.h}
+      className="block h-auto w-full"
+    />
+  );
+}
+
+function fromCms(items: CmsItem[]): GalleryTile[] {
+  const out: GalleryTile[] = [];
+  for (const it of items) {
+    if (it.kind !== "image" && it.kind !== "event") continue;
+    const m = it.media && it.media.type !== "audio" ? it.media : null;
+    const src = m?.url ?? it.thumbnail;
+    if (!src) continue;
+    out.push({
+      src,
+      kind: m?.type === "video" ? "video" : "image",
+      poster: m?.type === "video" ? it.thumbnail : undefined,
+      alt: it.title,
+      w: 1000,
+      h: m?.type === "video" ? 1333 : 1250,
+      tag: it.kind === "event" ? it.title : it.subtitle || it.title,
+    });
+  }
+  return out;
+}
+
+export function Gallery({ items = [] }: { items?: CmsItem[] }) {
+  const ref = useRef<HTMLElement>(null);
+  useReveal(ref);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [open, setOpen] = useState<number | null>(null);
+
+  const all = useMemo(() => [...fromCms(items), ...site.gallery], [items]);
+  const tiles = useMemo(() => all.filter((t) => filter === "all" || (t.kind ?? "image") === filter), [all, filter]);
+  const current = open != null ? tiles[open] : null;
+
+  const step = useCallback(
+    (d: number) => setOpen((o) => (o == null ? o : (o + d + tiles.length) % tiles.length)),
+    [tiles.length],
+  );
 
   useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    if (open == null) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null);
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
+    };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [open]);
+  }, [open, step]);
+
+  const counts: Record<Filter, number> = {
+    all: all.length,
+    image: all.filter((t) => (t.kind ?? "image") === "image").length,
+    video: all.filter((t) => t.kind === "video").length,
+  };
 
   return (
-    <section ref={ref} id="gallery" aria-labelledby="gallery-h" className="relative bg-ink">
-      <div className="mx-auto max-w-[1440px] px-5 pt-28 md:px-10 md:pt-44">
-        <SectionHeading
-          id="gallery-h"
-          index="04"
-          kicker="Gallery"
-          lines={[<>Frames <span className="text-outline">from</span></>, <>the <span className="text-crimson">booth.</span></>]}
-        />
-      </div>
-
-      <div ref={pin} className="relative flex min-h-[70vh] items-center py-16 md:h-screen md:py-0">
-        <div
-          ref={track}
-          className="flex items-start snap-x snap-mandatory gap-5 overflow-x-auto px-5 [scrollbar-width:none] md:h-[72vh] md:snap-none md:gap-10 md:overflow-visible md:px-10"
-        >
-          {site.gallery.map((m, i) => (
-            <figure key={i} className={`group relative shrink-0 snap-center ${shapes[i % shapes.length]}`}>
+    <section ref={ref} id="gallery" aria-labelledby="gallery-h" className="relative bg-ink py-28 md:py-44">
+      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
+        <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
+          <SectionHeading
+            id="gallery-h"
+            index="04"
+            kicker="Gallery"
+            lines={[<>Frames <span className="text-outline">from</span></>, <>the <span className="text-crimson">booth.</span></>]}
+          />
+          <div data-reveal role="tablist" aria-label="Filter gallery" className="flex flex-wrap gap-2">
+            {(["all", "image", "video"] as Filter[]).map((f) => (
               <button
+                key={f}
                 type="button"
-                disabled={!m.src}
-                onClick={() => m.src && setOpen(m)}
-                aria-label={m.src ? `Open ${m.alt || "image"}` : `Placeholder: ${m.placeholder}`}
-                className="relative block h-full w-full overflow-hidden bg-char disabled:cursor-default"
+                role="tab"
+                aria-selected={filter === f}
+                onClick={() => setFilter(f)}
+                className={`rounded-full border px-4 py-2 text-[10px] tracking-[0.28em] uppercase transition-colors ${
+                  filter === f ? "border-crimson bg-crimson text-bone" : "border-bone/15 text-bone/75 hover:border-bone/40"
+                }`}
               >
-                <div data-g-inner={m.src ? "" : undefined} className={`absolute inset-y-0 ${m.src ? "-inset-x-[10%]" : "inset-x-0"}`}>
-                  <div className="absolute inset-0 transition-transform duration-[1.4s] ease-(--ease-out-expo) group-hover:scale-[1.06]">
-                    <Media slot={m} index={i} sizes="(min-width:768px) 45vw, 80vw" />
-                  </div>
-                </div>
-                <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/70 via-transparent opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
-                <span aria-hidden className="absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-crimson transition-transform duration-700 group-hover:scale-x-100" />
+                {f === "all" ? "All" : f === "image" ? "Photos" : "Videos"} <span className="opacity-60">{counts[f]}</span>
               </button>
-            </figure>
-          ))}
-          <div className="flex shrink-0 items-center pr-5 md:pr-10" aria-hidden>
-            <span className="font-display text-[12vw] leading-none text-outline-red md:text-[8vw]">DXB.</span>
+            ))}
           </div>
         </div>
+
+        {/* Masonry */}
+        <ul className="mt-14 columns-2 gap-3 md:mt-20 md:columns-3 md:gap-5 xl:columns-4">
+          {tiles.map((t, i) => (
+            <li key={t.src} className="mb-3 break-inside-avoid md:mb-5">
+              <button
+                type="button"
+                onClick={() => setOpen(i)}
+                aria-label={`Open ${t.alt}`}
+                className="group relative block w-full overflow-hidden rounded-[3px] bg-char text-left"
+              >
+                {t.kind === "video" ? (
+                  <Clip tile={t} />
+                ) : (
+                  <Image
+                    src={t.src}
+                    alt={t.alt}
+                    width={t.w}
+                    height={t.h}
+                    sizes="(min-width:1280px) 25vw, (min-width:768px) 33vw, 50vw"
+                    unoptimized={!t.src.startsWith("/media/")}
+                    className="block h-auto w-full transition-[transform,filter] duration-[1.2s] ease-(--ease-out-expo) group-hover:scale-[1.03] group-hover:brightness-110"
+                  />
+                )}
+                <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/85 via-transparent to-transparent opacity-80 transition-opacity duration-500 md:opacity-0 md:group-hover:opacity-100" />
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 md:p-4">
+                  <span className="text-[9px] leading-snug tracking-[0.25em] text-bone uppercase md:translate-y-2 md:text-[10px] md:opacity-0 md:transition-all md:duration-500 md:group-hover:translate-y-0 md:group-hover:opacity-100">
+                    {t.tag}
+                  </span>
+                  {t.kind === "video" && (
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink/60 backdrop-blur">
+                      <Play className="size-3 fill-bone text-bone" />
+                    </span>
+                  )}
+                </span>
+                <span aria-hidden className="absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-crimson transition-transform duration-700 group-hover:scale-x-100" />
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
 
-      <Moments />
+      <InstagramFeed posts={items.filter((i) => i.kind === "post")} />
 
       <AnimatePresence>
-        {open?.src && (
+        {current && (
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={open.alt}
+            aria-label={current.alt}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[70] grid place-items-center bg-ink/95 p-5 backdrop-blur"
+            className="fixed inset-0 z-[70] grid place-items-center bg-ink/95 p-4 backdrop-blur md:p-10"
             onClick={() => setOpen(null)}
+            data-lenis-prevent
           >
             <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
+              key={current.src}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="relative h-[80vh] w-full max-w-6xl"
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="relative flex h-[78vh] w-full max-w-6xl items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
             >
-              {open.kind === "video" ? (
-                <video src={open.src} controls autoPlay playsInline className="h-full w-full object-contain" />
+              {current.kind === "video" ? (
+                <video src={current.src} poster={current.poster} controls autoPlay playsInline className="max-h-full max-w-full" />
               ) : (
-                <Image src={open.src} alt={open.alt} fill sizes="90vw" className="object-contain" />
+                <Image src={current.src} alt={current.alt} fill sizes="90vw" unoptimized={!current.src.startsWith("/media/")} className="object-contain" />
               )}
             </motion.div>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => setOpen(null)}
-              className="absolute top-5 right-5 text-bone hover:text-crimson"
-            >
+            <p className="absolute bottom-5 left-1/2 w-[80vw] -translate-x-1/2 text-center text-[10px] tracking-[0.3em] text-bone/80 uppercase">
+              {current.tag} <span className="text-mute">· {open! + 1}/{tiles.length}</span>
+            </p>
+            {tiles.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    step(-1);
+                  }}
+                  className="absolute top-1/2 left-1 -translate-y-1/2 p-3 text-bone/70 hover:text-crimson md:left-6"
+                >
+                  <ChevronLeft className="size-8" strokeWidth={1} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    step(1);
+                  }}
+                  className="absolute top-1/2 right-1 -translate-y-1/2 p-3 text-bone/70 hover:text-crimson md:right-6"
+                >
+                  <ChevronRight className="size-8" strokeWidth={1} />
+                </button>
+              </>
+            )}
+            <button type="button" aria-label="Close" onClick={() => setOpen(null)} className="absolute top-5 right-5 text-bone hover:text-crimson">
               <X className="size-7" strokeWidth={1.25} />
             </button>
           </motion.div>

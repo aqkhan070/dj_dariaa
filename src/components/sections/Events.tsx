@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowUpRight, MapPin, Play } from "lucide-react";
 import { site } from "@/content/site";
+import type { CmsItem } from "@/lib/cms/types";
 import { useReveal } from "@/lib/useReveal";
 import { useSound } from "../sound/SoundProvider";
 import { SectionHeading } from "../ui/SectionHeading";
@@ -14,15 +15,31 @@ const fmt = (iso: string) => {
   return {
     day: d.toLocaleDateString("en-GB", { day: "2-digit" }),
     mon: d.toLocaleDateString("en-GB", { month: "short" }).toUpperCase(),
+    year: d.getFullYear(),
   };
 };
 
-export function Events() {
+type Row = { key: string; date: string; title: string; venue?: string; city?: string; thumb?: string; link?: string; note?: string };
+
+export function Events({ events = [] }: { events?: CmsItem[] }) {
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
   const { stop } = useSound();
   const [video, setVideo] = useState(false);
-  const { residency, dates, media, youtube } = site.events;
+  const { residency, media, youtube } = site.events;
+  const dates: Row[] = [
+    ...site.events.dates.map((e) => ({ key: e.date + e.title, ...e })),
+    ...events.map((e) => ({
+      key: e.id,
+      date: e.date ?? e.createdAt.slice(0, 10),
+      title: e.title,
+      venue: e.venue,
+      city: e.city,
+      thumb: e.thumbnail ?? (e.media?.type === "image" ? e.media.url : undefined),
+      link: e.link,
+      note: e.subtitle,
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <section ref={ref} id="events" aria-labelledby="events-h" className="relative bg-ink py-28 md:py-44">
@@ -57,15 +74,36 @@ export function Events() {
             <ul>
               {dates.map((e) => {
                 const d = fmt(e.date);
+                const Tag = e.link ? "a" : "div";
                 return (
-                  <li key={e.date + e.title} data-reveal className="grid grid-cols-12 items-center gap-4 border-b border-bone/10 py-6 transition-colors hover:bg-char/60">
-                    <span className="col-span-3 font-display text-4xl text-bone md:col-span-2">
-                      {d.day} <span className="text-crimson">{d.mon}</span>
-                    </span>
-                    <span className="col-span-9 font-display text-3xl tracking-wide text-bone md:col-span-6">{e.title}</span>
-                    <span className="col-span-12 text-[11px] tracking-[0.3em] text-mute uppercase md:col-span-4 md:text-right">
-                      {e.venue} · {e.city}
-                    </span>
+                  <li key={e.key} data-reveal>
+                    <Tag
+                      {...(e.link ? { href: e.link, target: "_blank", rel: "noreferrer" } : {})}
+                      className="group grid grid-cols-[auto_1fr_auto] items-center gap-4 border-b border-bone/10 py-5 transition-colors hover:bg-char/60 md:grid-cols-[9rem_5rem_1fr_auto_auto] md:gap-8 md:py-6"
+                    >
+                      <span className="font-display text-3xl leading-none text-bone md:text-4xl">
+                        {d.day} <span className="text-crimson">{d.mon}</span>
+                        <span className="mt-1 block font-sans text-[10px] tracking-[0.3em] text-mute">{d.year}</span>
+                      </span>
+                      <span className="relative hidden size-20 overflow-hidden bg-char md:block">
+                        {e.thumb && <Image src={e.thumb} alt="" fill sizes="80px" unoptimized={!e.thumb.startsWith("/media/")} className="object-cover" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-display text-2xl leading-none tracking-wide text-bone transition-colors group-hover:text-crimson md:text-4xl">{e.title}</span>
+                        {e.note && <span className="mt-1.5 block text-sm text-mute">{e.note}</span>}
+                        <span className="mt-1.5 block text-[10px] tracking-[0.3em] text-mute uppercase md:hidden">
+                          {[e.venue, e.city].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                      <span className="hidden text-right text-[11px] tracking-[0.3em] text-mute uppercase md:block">
+                        {[e.venue, e.city].filter(Boolean).join(" · ")}
+                      </span>
+                      {e.link ? (
+                        <ArrowUpRight className="size-5 text-bone/40 transition-transform duration-500 group-hover:rotate-45 group-hover:text-bone" strokeWidth={1.25} />
+                      ) : (
+                        <span />
+                      )}
+                    </Tag>
                   </li>
                 );
               })}

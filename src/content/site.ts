@@ -3,7 +3,10 @@
  *
  * SOURCES (all published by the artist herself, Dec 2026)
  * - Bio, genres: official SoundCloud profile (soundcloud.com/djdariadxb)
- * - Residency, "born and raised": Instagram bio (@dj.daria.dxb)
+ * - Residency, "born and raised", roots, follower count: Instagram bio (@dj.daria.dxb)
+ * - "Began my career in Kazakhstan…", "Music is everything": Mixcloud bio
+ * - "DJ from 🇰🇿 based in 🇦🇪": Threads bio
+ * - WhatsApp number: printed on her own Mixcloud mix covers (editable in /admin)
  * - Photos: SoundCloud profile photo + track artwork, Mixcloud profile photo,
  *   YouTube live-set thumbnail. Mix covers: Mixcloud uploads.
  * Nothing (events, awards, clients, testimonials) is invented.
@@ -21,16 +24,38 @@ export type MediaSlot = {
   position?: string;
 };
 
-export type Social = { id: string; label: string; handle: string; url: string };
+export type GalleryTile = {
+  src: string;
+  alt: string;
+  w: number;
+  h: number;
+  tag: string;
+  kind?: "image" | "video";
+  poster?: string;
+};
+
+export type Social = {
+  id: string;
+  label: string;
+  handle: string;
+  /** Profile URL (SEO sameAs). */
+  url: string;
+  /** Where a click goes — Instagram opens her DM inbox directly. */
+  href: string;
+  action: string;
+};
 
 export const socials: Social[] = [
-  { id: "instagram", label: "Instagram", handle: "@dj.daria.dxb", url: "https://www.instagram.com/dj.daria.dxb" },
-  { id: "soundcloud", label: "SoundCloud", handle: "djdariadxb", url: "https://soundcloud.com/djdariadxb" },
-  { id: "mixcloud", label: "Mixcloud", handle: "dj_dariaa99", url: "https://www.mixcloud.com/dj_dariaa99/" },
-  { id: "youtube", label: "YouTube", handle: "Live sets", url: "https://www.youtube.com/playlist?list=PLG_fMHxSVkzs" },
-  { id: "tiktok", label: "TikTok", handle: "@youronlytruedasha", url: "https://www.tiktok.com/@youronlytruedasha" },
-  { id: "threads", label: "Threads", handle: "@dj.daria.dxb", url: "https://www.threads.com/@dj.daria.dxb" },
+  { id: "instagram", label: "Instagram", handle: "@dj.daria.dxb", url: "https://www.instagram.com/dj.daria.dxb", href: "https://ig.me/m/dj.daria.dxb", action: "Message" },
+  { id: "soundcloud", label: "SoundCloud", handle: "djdariadxb", url: "https://soundcloud.com/djdariadxb", href: "https://soundcloud.com/djdariadxb", action: "Listen" },
+  { id: "mixcloud", label: "Mixcloud", handle: "dj_dariaa99", url: "https://www.mixcloud.com/dj_dariaa99/", href: "https://www.mixcloud.com/dj_dariaa99/", action: "Listen" },
+  { id: "youtube", label: "YouTube", handle: "Live sets", url: "https://www.youtube.com/playlist?list=PLG_fMHxSVkzs", href: "https://www.youtube.com/playlist?list=PLG_fMHxSVkzs", action: "Watch" },
+  { id: "tiktok", label: "TikTok", handle: "@youronlytruedasha", url: "https://www.tiktok.com/@youronlytruedasha", href: "https://www.tiktok.com/@youronlytruedasha", action: "Follow" },
+  { id: "threads", label: "Threads", handle: "@dj.daria.dxb", url: "https://www.threads.com/@dj.daria.dxb", href: "https://www.threads.com/@dj.daria.dxb", action: "Follow" },
 ];
+
+/** Digits only, for wa.me / tel: links. */
+export const phoneDigits = (n: string) => n.replace(/\D/g, "");
 
 export const site = {
   name: "DARYA",
@@ -40,13 +65,14 @@ export const site = {
 
   links: {
     instagram: "https://www.instagram.com/dj.daria.dxb",
+    instagramDm: "https://ig.me/m/dj.daria.dxb",
     soundcloud: "https://soundcloud.com/djdariadxb",
     mixcloud: "https://www.mixcloud.com/dj_dariaa99/",
     youtube: "https://www.youtube.com/playlist?list=PLG_fMHxSVkzs",
   },
 
-  /** No public booking email is published. Add one here to show it. */
-  bookingEmail: null as string | null,
+  /** Booking email + WhatsApp are managed in /admin → Settings. */
+  instagramFollowers: "43.8K",
 
   hero: {
     /** Optional: authorised performance clip, e.g. "/media/hero.mp4". */
@@ -57,17 +83,20 @@ export const site = {
 
   about: {
     intro:
-      "An international DJ based in Dubai — born and raised in the UAE, performing worldwide since 2022.",
+      "An international DJ based in Dubai — born and raised in the UAE, with roots in Kazakhstan, Iran and Azerbaijan.",
+    quote: "Music is everything.",
     body: [
-      "Darya launched her career in Kazakhstan and has since developed a distinctive sound and an energetic, crowd-focused style. Drawn to driving basslines, hypnotic rhythms and infectious energy, she builds musical journeys that connect with the room.",
+      "Darya began her career in Kazakhstan and now performs across Dubai — an open-format DJ who has since developed a distinctive sound and an energetic, crowd-focused style. Drawn to driving basslines, hypnotic rhythms and infectious energy, she builds musical journeys that connect with the room.",
       "Known for her versatility and ability to read the crowd, she brings her signature energy to clubs, luxury venues, festivals, private events and international stages — and holds a residency at @miamiedubai.",
     ],
     facts: [
       { k: "Name", v: "Darya Alizadeh" },
       { k: "Base", v: "Dubai, UAE" },
+      { k: "Roots", v: "Kazakhstan · Iran · Azerbaijan" },
       { k: "Performing", v: "Since 2022" },
       { k: "Residency", v: "@miamiedubai" },
       { k: "Favourite sound", v: "Techno Bounce" },
+      { k: "Instagram", v: "43.8K followers" },
     ],
     portrait: {
       src: "/media/daria-portrait.jpg",
@@ -116,23 +145,20 @@ export const site = {
     ] as MediaSlot[],
   },
 
+  /** Pinterest-style gallery (newest admin uploads are added in front). */
   gallery: [
-    { src: "/media/daria-djanemag.jpg", alt: "DJ Darya — DJaneMag UAE × Live Nation UAE showcase", placeholder: "", position: "50% 30%" },
-    { src: "/media/daria-live.jpg", alt: "DJ Darya live set", placeholder: "", position: "50% 40%" },
-    { src: "/media/daria-portrait.jpg", alt: "DJ Darya portrait", placeholder: "", position: "50% 25%" },
-  ] as MediaSlot[],
-};
+    { src: "/media/gitex-together.jpg", alt: "DJ Darya with a guest at the GITEX Global TechCation booth", w: 1200, h: 1600, tag: "GITEX Global · TechCation" },
+    { src: "/media/3.mp4", poster: "/media/posters/3.jpg", kind: "video", alt: "DJ Darya on the decks at GITEX Global", w: 720, h: 960, tag: "GITEX Global · Decks" },
+    { src: "/media/daria-djanemag.jpg", alt: "DJ Darya — DJaneMag UAE × Live Nation UAE showcase", w: 1080, h: 1080, tag: "DJaneMag UAE × Live Nation" },
+    { src: "/media/4.mp4", poster: "/media/posters/4.jpg", kind: "video", alt: "DJ Darya vibes at GITEX Global", w: 720, h: 960, tag: "GITEX Global · Vibes" },
+    { src: "/media/daria-live.jpg", alt: "DJ Darya live set", w: 1280, h: 720, tag: "Live set" },
+    { src: "/media/darya-closeup.jpg", alt: "DJ Darya close-up", w: 600, h: 800, tag: "Live" },
+    { src: "/media/2.mp4", poster: "/media/posters/2.jpg", kind: "video", alt: "Backstage with DJ Darya at GITEX Global", w: 720, h: 960, tag: "GITEX Global · Backstage" },
+    { src: "/media/daria-portrait.jpg", alt: "DJ Darya portrait", w: 1400, h: 1400, tag: "Portrait" },
+  ] as GalleryTile[],
 
-/** "Moments together" — GITEX Global TechCation (files supplied by the site owner). */
-export const moments = {
-  title: "GITEX Global",
-  subtitle: "TechCation · Dubai",
-  photo: { src: "/media/gitex-together.jpg", alt: "DJ Darya with a guest at the GITEX Global TechCation booth" },
-  videos: [
-    { src: "/media/3.mp4", poster: "/media/posters/3.jpg", label: "Decks" },
-    { src: "/media/4.mp4", poster: "/media/posters/4.jpg", label: "Vibes" },
-    { src: "/media/2.mp4", poster: "/media/posters/2.jpg", label: "Backstage" },
-  ],
+  /** Instagram posts embedded in full (more can be added from /admin). */
+  instagramPosts: ["https://www.instagram.com/p/DgvUCpPgBdR/"],
 };
 
 export const nav = [
@@ -140,5 +166,6 @@ export const nav = [
   { id: "music", label: "Music" },
   { id: "events", label: "Events" },
   { id: "gallery", label: "Gallery" },
+  { id: "connect", label: "Connect" },
   { id: "booking", label: "Booking" },
 ] as const;

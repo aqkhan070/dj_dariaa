@@ -2,24 +2,51 @@
 
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Copy, Loader2 } from "lucide-react";
-import { site } from "@/content/site";
+import { Check, Copy, Loader2, Phone } from "lucide-react";
+import { phoneDigits, site } from "@/content/site";
+import type { Settings } from "@/lib/cms/types";
 import { useReveal } from "@/lib/useReveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { CTA } from "../ui/CTA";
-import { InstagramIcon } from "../ui/InstagramIcon";
+import { SocialIcon } from "../ui/SocialIcon";
 
 type Status = "idle" | "sending" | "sent" | "fallback" | "error";
-type Fields = "name" | "email" | "date" | "location" | "message";
+type Fields = "name" | "email" | "phone" | "date" | "location" | "message";
 
 const fields: { id: Fields; label: string; type?: string; span?: string; auto?: string }[] = [
   { id: "name", label: "Name", auto: "name" },
   { id: "email", label: "Email", type: "email", auto: "email" },
+  { id: "phone", label: "Phone / WhatsApp", type: "tel", auto: "tel" },
   { id: "date", label: "Event date", type: "date" },
-  { id: "location", label: "Event location" },
+  { id: "location", label: "Event location", span: "sm:col-span-2" },
 ];
 
-export function Booking() {
+/** Forward the inquiry to the booking inbox (FormSubmit, no account needed). */
+async function emailInquiry(to: string, d: Record<string, string>) {
+  try {
+    await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(to)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        _subject: `Booking inquiry — ${d.name} · ${d.date}`,
+        _template: "table",
+        _captcha: "false",
+        _replyto: d.email,
+        Name: d.name,
+        Email: d.email,
+        Phone: d.phone,
+        "Event date": d.date,
+        Location: d.location,
+        Message: d.message,
+      }),
+    });
+  } catch {
+    /* saved in the admin panel anyway */
+  }
+}
+
+export function Booking({ settings }: { settings: Settings }) {
+  const wa = phoneDigits(settings.whatsapp);
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
   const [status, setStatus] = useState<Status>("idle");
@@ -41,6 +68,7 @@ export function Booking() {
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok) {
+        if (json.notify) await emailInquiry(json.notify, data);
         setStatus("sent");
         (e.target as HTMLFormElement).reset();
         return;
@@ -90,12 +118,22 @@ export function Booking() {
             back to you.
           </p>
           <div data-reveal className="mt-10 space-y-3 text-[11px] tracking-[0.3em] uppercase">
-            <a href={site.links.instagram} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-bone/85 hover:text-crimson">
-              <InstagramIcon /> DM {site.handle}
+            <a href={site.links.instagramDm} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-bone/85 hover:text-crimson">
+              <SocialIcon id="instagram" tone="brand" className="size-5" /> DM {site.handle}
             </a>
-            {site.bookingEmail && (
-              <a href={`mailto:${site.bookingEmail}`} className="block text-bone/85 hover:text-crimson">
-                {site.bookingEmail}
+            {wa && (
+              <>
+                <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-bone/85 hover:text-crimson">
+                  <SocialIcon id="whatsapp" tone="brand" className="size-5" /> WhatsApp {settings.whatsapp}
+                </a>
+                <a href={`tel:+${wa}`} className="flex items-center gap-3 text-bone/85 hover:text-crimson">
+                  <Phone className="size-5 text-crimson" strokeWidth={1.5} /> Call
+                </a>
+              </>
+            )}
+            {settings.bookingEmail && (
+              <a href={`mailto:${settings.bookingEmail}`} className="block normal-case tracking-[0.15em] text-bone/85 hover:text-crimson">
+                {settings.bookingEmail}
               </a>
             )}
           </div>
@@ -115,7 +153,7 @@ export function Booking() {
               <motion.div key="fallback" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="border-t border-bone/15 pt-10" role="status">
                 <p className="font-display text-5xl text-bone">Almost there.</p>
                 <p className="mt-4 max-w-md text-mute">
-                  The booking inbox isn’t connected yet. Copy your inquiry and send it to Darya on Instagram.
+                  The booking inbox isn’t connected yet. Copy your inquiry and send it to Darya on Instagram or WhatsApp.
                 </p>
                 <pre className="mt-6 max-h-48 overflow-auto border border-bone/10 bg-char/60 p-4 text-xs whitespace-pre-wrap text-bone/80" data-lenis-prevent>
                   {draft}
@@ -125,19 +163,24 @@ export function Booking() {
                     {copied ? <Check className="size-4 text-crimson" /> : <Copy className="size-4" strokeWidth={1.5} />}
                     {copied ? "Copied" : "Copy inquiry"}
                   </button>
-                  <CTA href={site.links.instagram}>Open Instagram</CTA>
+                  <CTA href={site.links.instagramDm}>Instagram DM</CTA>
+                  {wa && (
+                    <CTA variant="ghost" href={`https://wa.me/${wa}?text=${encodeURIComponent(draft)}`}>
+                      WhatsApp
+                    </CTA>
+                  )}
                 </div>
               </motion.div>
             ) : (
               <motion.form key="form" exit={{ opacity: 0, y: -10 }} onSubmit={onSubmit} noValidate className="grid grid-cols-2 gap-x-8 gap-y-8">
                 {fields.map((f) => (
-                  <div key={f.id} data-reveal className="relative col-span-2 sm:col-span-1">
+                  <div key={f.id} data-reveal className={`relative col-span-2 ${f.span ?? "sm:col-span-1"}`}>
                     <input
                       id={f.id}
                       name={f.id}
                       type={f.type ?? "text"}
                       autoComplete={f.auto}
-                      required
+                      required={f.id !== "phone"}
                       placeholder=" "
                       aria-invalid={!!errors[f.id]}
                       aria-describedby={errors[f.id] ? `${f.id}-err` : undefined}
@@ -189,7 +232,7 @@ export function Booking() {
                   </CTA>
                   {status === "error" && (
                     <p role="alert" className="text-sm text-crimson">
-                      Something went wrong. Please try again or DM on Instagram.
+                      Something went wrong. Please try again, or DM on Instagram / WhatsApp.
                     </p>
                   )}
                 </div>

@@ -52,3 +52,14 @@ stops the ambient bed.
 
 `prefers-reduced-motion` disables the preloader, smooth scroll, parallax, pinning and
 canvas animation. All controls are keyboard-accessible with visible focus states.
+
+## Admin panel (`/admin`)
+
+Sign in at `/admin/login` (credentials are hard-coded in `src/lib/auth.ts`).
+
+- **Bookings**: every website inquiry is saved here, and you can log bookings by hand, change their status, delete them, or download them as JSON.
+- **Posts / Events / Gallery / Songs**: add items with a title, header, thumbnail and image, video or audio, or remove them. Built-in content in `src/content/site.ts` always stays on the site.
+- **Settings**: the booking email (inquiries are forwarded through FormSubmit, which needs a one-time activation) and the WhatsApp/call number.
+
+**Storage (no database):** content is kept in `data/content.json` and bookings in `data/bookings.json`.
+Local uploads go to `data/uploads`. On Vercel the disk is read-only, so create a **Blob** store (Vercel → Storage → Blob, public) and connect it to the project. `BLOB_READ_WRITE_TOKEN` is then set automatically, and the same JSON files and uploads are stored there.

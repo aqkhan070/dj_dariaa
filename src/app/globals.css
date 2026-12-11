@@ -139,3 +139,40 @@ html.lenis body {
     scroll-behavior: auto;
   }
 }
+
+/* ---- Admin ---- */
+.adm-input {
+  width: 100%;
+  border: 1px solid rgb(245 245 245 / 0.14);
+  background: rgb(8 8 8 / 0.6);
+  padding: 0.7rem 0.85rem;
+  font-size: 0.95rem;
+  color: var(--color-bone);
+  border-radius: 2px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.adm-input:focus {
+  border-color: var(--color-crimson);
+}
+.adm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  background: var(--color-crimson);
+  color: var(--color-bone);
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  border-radius: 2px;
+  transition: background 0.2s;
+}
+.adm-btn:hover {
+  background: var(--color-wine);
+}
+.adm-btn:disabled {
+  opacity: 0.6;
+}

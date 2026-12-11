@@ -5,12 +5,18 @@ import { About } from "@/components/sections/About";
 import { Music } from "@/components/sections/Music";
 import { Events } from "@/components/sections/Events";
 import { Gallery } from "@/components/sections/Gallery";
+import { Connect } from "@/components/sections/Connect";
 import { Booking } from "@/components/sections/Booking";
 import { Footer } from "@/components/sections/Footer";
+import { getCms } from "@/lib/cms/data";
+import { jsonLd } from "@/lib/seo";
 
-export default function Home() {
+export default async function Home() {
+  const { items, settings } = await getCms();
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(items, settings.whatsapp) }} />
       <a
         href="#about"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:bg-crimson focus:px-4 focus:py-2 focus:text-bone"
@@ -22,12 +28,13 @@ export default function Home() {
       <main>
         <Hero />
         <About />
-        <Music />
-        <Events />
-        <Gallery />
-        <Booking />
+        <Music songs={items.filter((i) => i.kind === "song")} />
+        <Events events={items.filter((i) => i.kind === "event")} />
+        <Gallery items={items.filter((i) => i.kind !== "song")} />
+        <Connect settings={settings} />
+        <Booking settings={settings} />
       </main>
-      <Footer />
+      <Footer settings={settings} />
     </>
   );
 }

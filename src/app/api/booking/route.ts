@@ -1,15 +1,20 @@
 /**
  * Booking inquiries.
  *
- * Delivery is configured with an environment variable so no inbox is
- * hard-coded: set BOOKING_WEBHOOK_URL to any endpoint that accepts JSON
- * (Zapier/Make/Slack/Formspree/your own mailer). Without it the API
- * responds 503 and the form offers Instagram DM as a fallback.
+ * Every inquiry is saved to the admin panel (/admin → Bookings), stored as a
+ * JSON file. If a booking email is set in /admin → Settings, the browser also
+ * forwards the inquiry to that inbox (FormSubmit). An optional
+ * BOOKING_WEBHOOK_URL env var receives a JSON copy too.
  */
+import { randomUUID } from "node:crypto";
+import { readBookings, readCmsFresh } from "@/lib/cms/data";
+import { writeJson } from "@/lib/cms/store";
+import type { Booking } from "@/lib/cms/types";
 
 type Inquiry = {
   name: string;
   email: string;
+  phone: string;
   date: string;
   location: string;
   message: string;
@@ -30,9 +35,10 @@ export async function POST(request: Request) {
   // Silently accept bots that fill the hidden field.
   if (clip(body.company, 200)) return Response.json({ ok: true });
 
-  const data: Inquiry = {
+  const data = {
     name: clip(body.name, 120),
     email: clip(body.email, 200),
+    phone: clip(body.phone, 40),
     date: clip(body.date, 20),
     location: clip(body.location, 200),
     message: clip(body.message, 4000),
@@ -46,24 +52,43 @@ export async function POST(request: Request) {
   if (data.message.length < 10) errors.message = "Tell us a little more about the event.";
   if (Object.keys(errors).length) return Response.json({ ok: false, errors }, { status: 422 });
 
-  const hook = process.env.BOOKING_WEBHOOK_URL;
-  if (!hook) {
-    return Response.json(
-      { ok: false, error: "not_configured" },
-      { status: 503 },
-    );
-  }
+  const booking: Booking = {
+    id: randomUUID(),
+    ...data,
+    phone: data.phone || undefined,
+    status: "new",
+    source: "website",
+    createdAt: new Date().toISOString(),
+  };
 
+  let saved = false;
   try {
-    const res = await fetch(hook, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ type: "booking_inquiry", ...data, receivedAt: new Date().toISOString() }),
-    });
-    if (!res.ok) throw new Error(String(res.status));
+    const list = await readBookings();
+    list.unshift(booking);
+    await writeJson("bookings.json", list.slice(0, 2000));
+    saved = true;
   } catch {
-    return Response.json({ ok: false, error: "delivery_failed" }, { status: 502 });
+    /* storage not connected — fall through to the other channels */
   }
 
-  return Response.json({ ok: true });
+  const hook = process.env.BOOKING_WEBHOOK_URL;
+  if (hook) {
+    try {
+      await fetch(hook, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: "booking_inquiry", ...booking }),
+      });
+      saved = true;
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const { settings } = await readCmsFresh();
+  if (!saved && !settings.bookingEmail) {
+    return Response.json({ ok: false, error: "not_configured" }, { status: 503 });
+  }
+  return Response.json({ ok: true, notify: settings.bookingEmail || null });
 }
+

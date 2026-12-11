@@ -66,6 +66,11 @@ export function About() {
             ))}
           </div>
 
+          <blockquote data-reveal className="mt-12 border-l-2 border-crimson pl-6">
+            <p className="font-display text-4xl leading-none text-bone md:text-5xl">“{about.quote}”</p>
+            <footer className="mt-3 text-[10px] tracking-[0.3em] text-mute uppercase">— Darya, on Mixcloud</footer>
+          </blockquote>
+
           <dl className="mt-16 border-t border-bone/10">
             {about.facts.map((f, i) => (
               <div
