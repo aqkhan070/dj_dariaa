@@ -5,6 +5,7 @@ import { site } from "@/content/site";
 import { useReveal } from "@/lib/useReveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Media } from "../ui/Media";
+import { VinylDeck } from "../ui/VinylDeck";
 
 export function About() {
   const ref = useRef<HTMLElement>(null);
@@ -51,6 +52,7 @@ export function About() {
               <span>Dubai — UAE</span>
             </figcaption>
           </figure>
+          <VinylDeck className="mt-10" />
         </div>
 
         {/* Copy */}

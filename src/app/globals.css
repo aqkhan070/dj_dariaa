@@ -198,3 +198,21 @@ html.lenis body {
 @media (prefers-reduced-motion: reduce) {
   .hp-waves path { animation: none; opacity: 0.6; }
 }
+
+/* ---- Vinyl ---- */
+.vinyl {
+  animation: vinyl-spin 6s linear infinite;
+}
+@keyframes vinyl-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vinyl { animation: none; }
+}
+
+.marquee-rev {
+  animation: marquee 44s linear infinite reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-rev { animation: none; }
+}
