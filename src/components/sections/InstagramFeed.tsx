@@ -51,7 +51,7 @@ export function InstagramFeed({ posts = [] }: { posts?: (string | undefined)[] }
             <div className="mt-8 flex justify-center">
               <button
                 type="button"
-                onClick={() => setShown((n) => n + STEP)}
+                onClick={() => setShown((n) => n + 12)}
                 className="rounded-full border border-bone/20 px-6 py-3 text-[10px] tracking-[0.3em] text-bone uppercase transition-colors hover:border-crimson hover:bg-crimson"
               >
                 Show more posts <span className="opacity-60">({all.length - shown})</span>
