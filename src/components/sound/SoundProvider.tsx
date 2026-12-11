@@ -31,7 +31,7 @@ type SoundCtx = {
 const Ctx = createContext<SoundCtx | null>(null);
 
 /* ---- Persisted preference: on by default, "off" remembered ---- */
-const KEY = "daria-sound";
+const KEY = "daria-sound-v2";
 const subs = new Set<() => void>();
 const readPref = () => {
   try {
