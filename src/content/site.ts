@@ -157,8 +157,45 @@ export const site = {
     { src: "/media/daria-portrait.jpg", alt: "DJ Darya portrait", w: 1400, h: 1400, tag: "Portrait" },
   ] as GalleryTile[],
 
-  /** Extra Instagram posts to embed in full (more can be added from /admin). */
-  instagramPosts: [] as string[],
+  /**
+   * Her Instagram posts (official embeds, photo only). Carousel posts can be
+   * swiped inside the tile. More can be added from /admin → Posts / Gallery.
+   */
+  instagram: {
+    /** Shown in the "On Instagram" posts grid. */
+    posts: [
+    "https://www.instagram.com/p/DYaAHuptVbO/",
+    "https://www.instagram.com/p/Der1txXtGjZ/",
+    "https://www.instagram.com/p/DXZremWjcUI/",
+    "https://www.instagram.com/p/DUm5DoIk0l4/",
+    "https://www.instagram.com/p/DgriOhoTPIX/",
+    "https://www.instagram.com/p/DgnaKbgoynm/",
+    "https://www.instagram.com/p/DgmZG_nImsP/",
+    "https://www.instagram.com/p/DgdDFYzoCKF/",
+    "https://www.instagram.com/p/DgV0sSBtRN0/",
+    "https://www.instagram.com/p/DgLn-aCNSLz/",
+    "https://www.instagram.com/p/DgLNPplNltc/",
+    "https://www.instagram.com/p/Df7mZLAN16o/",
+    "https://www.instagram.com/p/Df7h5Bqtf2h/",
+    "https://www.instagram.com/p/Df2k0TzNe1H/",
+    "https://www.instagram.com/p/Dfscc-qtZjV/",
+    "https://www.instagram.com/p/DfsX15RtF2G/",
+    "https://www.instagram.com/p/DfMd-HuNDjc/",
+    "https://www.instagram.com/p/DfSkUDPtFbo/",
+    "https://www.instagram.com/p/De-K0ixtZRv/",
+    "https://www.instagram.com/p/De2KyJXRoq0/",
+    ],
+    /** Shown inside the gallery grid. */
+    gallery: [
+    "https://www.instagram.com/p/DgwjB3ZjJm7/",
+    "https://www.instagram.com/p/DgGIodPDbG7/",
+    "https://www.instagram.com/p/DecFNLQDR4k/",
+    "https://www.instagram.com/p/DfPzlTvDVW-/",
+    "https://www.instagram.com/p/DfP13T0DbJK/",
+    "https://www.instagram.com/p/DdjzagzjXof/",
+    "https://www.instagram.com/p/DfI4N8ljEB7/",
+    ],
+  },
 };
 
 /** "Moments together" — GITEX Global TechCation (files supplied by the site owner). */

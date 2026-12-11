@@ -1,10 +1,21 @@
+"use client";
+
+import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { site, socials } from "@/content/site";
 import { SocialIcon } from "../ui/SocialIcon";
+import { IgTile, igPermalink } from "../ui/IgPhoto";
 
-/** Instagram profile strip (posts themselves live in the gallery grid). */
-export function InstagramFeed() {
+const STEP = 8;
+
+/** Instagram profile strip + her posts (photo-only official embeds). */
+export function InstagramFeed({ posts = [] }: { posts?: (string | undefined)[] }) {
   const ig = socials.find((s) => s.id === "instagram")!;
+  const [shown, setShown] = useState(STEP);
+  const all = [...posts, ...site.instagram.posts]
+    .map((u) => igPermalink(u))
+    .filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
+
   return (
     <div className="mx-auto mt-24 max-w-[1440px] px-5 md:mt-36 md:px-10">
       <div data-reveal className="flex flex-col justify-between gap-6 border-t border-bone/10 pt-10 sm:flex-row sm:items-end">
@@ -26,6 +37,29 @@ export function InstagramFeed() {
           </a>
         </div>
       </div>
+
+      {all.length > 0 && (
+        <>
+          <ul className="mt-10 columns-2 gap-3 md:columns-3 md:gap-5 xl:columns-4">
+            {all.slice(0, shown).map((u) => (
+              <li key={u} className="mb-3 break-inside-avoid md:mb-5">
+                <IgTile url={u} />
+              </li>
+            ))}
+          </ul>
+          {shown < all.length && (
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShown((n) => n + STEP)}
+                className="rounded-full border border-bone/20 px-6 py-3 text-[10px] tracking-[0.3em] text-bone uppercase transition-colors hover:border-crimson hover:bg-crimson"
+              >
+                Show more posts <span className="opacity-60">({all.length - shown})</span>
+              </button>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

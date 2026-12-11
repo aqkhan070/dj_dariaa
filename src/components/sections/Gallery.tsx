@@ -9,7 +9,7 @@ import type { CmsItem } from "@/lib/cms/types";
 import type { IgPost } from "@/lib/instagram";
 import { SocialIcon } from "../ui/SocialIcon";
 import { Moments } from "./Moments";
-import { IgPhoto } from "../ui/IgPhoto";
+import { IgTile } from "../ui/IgPhoto";
 import { useReveal } from "@/lib/useReveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { InstagramFeed } from "./InstagramFeed";
@@ -59,7 +59,7 @@ function fromCms(items: CmsItem[]): GalleryTile[] {
     const src = m?.url ?? it.thumbnail;
     const ig = igLink(it.link);
     if (!src) {
-      if (ig) out.push({ src: ig, embed: ig, href: ig, kind: "image", alt: it.title, w: 1080, h: 1350, tag: it.subtitle || it.title });
+      if (ig && it.kind !== "post") out.push({ src: ig, embed: ig, href: ig, kind: "image", alt: it.title, w: 1080, h: 1350, tag: it.subtitle || it.title });
       continue;
     }
     out.push({
@@ -95,7 +95,15 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<number | null>(null);
 
-  const all = useMemo(() => [...fromCms(items), ...fromInstagram(igPosts), ...site.gallery], [items, igPosts]);
+  const all = useMemo(
+    () => [
+      ...fromCms(items),
+      ...fromInstagram(igPosts),
+      ...site.instagram.gallery.map((u) => ({ src: u, embed: u, href: u, kind: "image" as const, alt: "Instagram post by @dj.daria.dxb", w: 1080, h: 1350, tag: "Instagram" })),
+      ...site.gallery,
+    ],
+    [items, igPosts],
+  );
   const tiles = useMemo(() => all.filter((t) => filter === "all" || (t.kind ?? "image") === filter), [all, filter]);
   const nav = useMemo(() => tiles.filter((t) => !t.embed), [tiles]);
   const current = open != null ? nav[open] : null;
@@ -155,24 +163,7 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
           {tiles.map((t) => (
             <li key={t.href ?? t.src} className="mb-3 break-inside-avoid md:mb-5">
               {t.embed ? (
-                <a
-                  href={t.embed}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${t.alt} — open on Instagram`}
-                  className="group relative block w-full overflow-hidden rounded-[3px] bg-char"
-                >
-                  <IgPhoto url={t.embed} alt={t.alt} />
-                  <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/85 via-transparent to-transparent opacity-80 transition-opacity duration-500 md:opacity-0 md:group-hover:opacity-100" />
-                  <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 md:p-4">
-                    <span className="text-[9px] leading-snug tracking-[0.25em] text-bone uppercase md:text-[10px] md:opacity-0 md:transition-opacity md:duration-500 md:group-hover:opacity-100">
-                      {t.tag}
-                    </span>
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink/60 backdrop-blur">
-                      <SocialIcon id="instagram" className="size-3.5 text-bone" />
-                    </span>
-                  </span>
-                </a>
+                <IgTile url={t.embed} />
               ) : (
               <button
                 type="button"
@@ -219,7 +210,7 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
 
       <Moments />
 
-      <InstagramFeed />
+      <InstagramFeed posts={items.filter((i) => i.kind === "post" && !i.thumbnail && !i.media).map((i) => i.link)} />
 
       <AnimatePresence>
         {current && (
