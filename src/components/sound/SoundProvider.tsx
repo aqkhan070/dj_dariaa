@@ -13,8 +13,12 @@ import {
 import { AmbientEngine } from "@/lib/audio-engine";
 
 type SoundCtx = {
-  /** Sound is enabled (default). Audio itself starts on the first gesture. */
+  /** Sound is enabled (default on; "off" is remembered). */
   on: boolean;
+  /** Audio is actually audible right now. */
+  playing: boolean;
+  /** On, but the browser is still waiting for a first tap/click. */
+  waiting: boolean;
   toggle: () => void;
   /** Silence the ambient bed (e.g. when a real mix starts) for this visit. */
   stop: () => void;
@@ -49,61 +53,72 @@ const subscribe = (f: () => void) => {
 
 export function SoundProvider({ children }: { children: React.ReactNode }) {
   const engine = useRef<AmbientEngine | null>(null);
-  const playingRef = useRef(false);
-  const [playing, setPlaying] = useState(false);
+  const wantRef = useRef(false);
+  const [running, setRunning] = useState(false);
   const [silenced, setSilenced] = useState(false); // per-visit (real mix playing)
   const pref = useSyncExternalStore(subscribe, readPref, () => true);
   const on = pref && !silenced;
+  const playing = on && running;
 
-  const start = useCallback(() => {
-    if (playingRef.current) return;
+  const ensureEngine = useCallback(() => {
+    if (engine.current) return engine.current;
     try {
-      // Created/resumed inside a user gesture, as browsers (esp. Safari) require.
-      if (!engine.current) engine.current = new AmbientEngine();
-      engine.current.start();
-      playingRef.current = true;
-      setPlaying(true);
+      const e = new AmbientEngine();
+      // Track what the browser actually allows (running vs. suspended).
+      e.ctx.addEventListener("statechange", () => setRunning(e.running && wantRef.current));
+      engine.current = e;
+      return e;
     } catch {
-      /* Web Audio unavailable — site keeps working silently. */
+      return null; // Web Audio unavailable — site keeps working silently.
     }
   }, []);
 
+  const play = useCallback(() => {
+    const e = ensureEngine();
+    if (!e) return;
+    wantRef.current = true;
+    e.start(); // schedules + resume(); audible once the browser allows it
+  }, [ensureEngine]);
+
   const halt = useCallback(() => {
-    if (!playingRef.current) return;
+    wantRef.current = false;
     engine.current?.stop();
-    playingRef.current = false;
-    setPlaying(false);
   }, []);
 
-  // Browsers block audio until the visitor interacts. While sound is on,
-  // the first click / tap / key press anywhere starts the ambient bed.
+  // 1) Try to start immediately on landing. Browsers that allow autoplay
+  //    (e.g. Chrome for sites you often play media on) will play right away.
   useEffect(() => {
-    if (!on) return;
-    const onGesture = (e: Event) => {
-      const t = e.target as Element | null;
+    if (pref) play();
+    // run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 2) Otherwise the first click / tap / key press anywhere unlocks audio.
+  useEffect(() => {
+    if (!on || running) return;
+    const unlock = (ev: Event) => {
+      const t = ev.target as Element | null;
       if (t?.closest?.("[data-sound-toggle], [data-sound-stop]")) return;
-      start();
+      play();
     };
     const opts = { capture: true } as const;
-    window.addEventListener("pointerdown", onGesture, opts);
-    window.addEventListener("keydown", onGesture, opts);
-    return () => {
-      window.removeEventListener("pointerdown", onGesture, opts);
-      window.removeEventListener("keydown", onGesture, opts);
-    };
-  }, [on, start]);
+    const types = ["pointerdown", "touchend", "keydown", "click"] as const;
+    types.forEach((t) => window.addEventListener(t, unlock, opts));
+    return () => types.forEach((t) => window.removeEventListener(t, unlock, opts));
+  }, [on, running, play]);
 
   const toggle = useCallback(() => {
-    if (on) {
+    if (playing) {
       halt();
       writePref(false);
       setSilenced(false);
     } else {
+      // Off → on, or on-but-blocked → this click is the gesture that unlocks it.
       writePref(true);
       setSilenced(false);
-      start();
+      play();
     }
-  }, [on, halt, start]);
+  }, [playing, halt, play]);
 
   const stop = useCallback(() => {
     halt();
@@ -111,12 +126,15 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [halt]);
 
   const blip = useCallback((freq?: number) => {
-    if (playingRef.current) engine.current?.blip(freq);
+    if (wantRef.current && engine.current?.running) engine.current.blip(freq);
   }, []);
 
   const getAnalyser = useCallback(() => (playing ? engine.current?.analyser ?? null : null), [playing]);
 
-  const value = useMemo(() => ({ on, toggle, stop, blip, getAnalyser }), [on, toggle, stop, blip, getAnalyser]);
+  const value = useMemo(
+    () => ({ on, playing, waiting: on && !running, toggle, stop, blip, getAnalyser }),
+    [on, playing, running, toggle, stop, blip, getAnalyser],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

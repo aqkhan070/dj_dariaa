@@ -16,7 +16,7 @@ const useIso = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 export function Hero() {
   const root = useRef<HTMLElement>(null);
   const ready = useIntroDone();
-  const { on, toggle } = useSound();
+  const { playing: on, waiting, toggle } = useSound();
 
   // Hide intro targets before first paint (the preloader covers SSR HTML).
   useIso(() => {
@@ -228,8 +228,8 @@ export function Hero() {
               aria-pressed={on}
               className="flex items-center gap-2 border border-bone/15 px-3 py-2 text-[10px] tracking-[0.3em] text-bone/80 uppercase transition-colors hover:border-crimson hover:text-bone"
             >
-              <span className={`size-1.5 rounded-full ${on ? "bg-crimson shadow-[0_0_10px_#b51226]" : "bg-bone/40"}`} />
-              {on ? "Sound on" : "Enter with sound"}
+              <span className={`size-1.5 rounded-full ${on ? "bg-crimson shadow-[0_0_10px_#b51226]" : waiting ? "animate-ping bg-crimson" : "bg-bone/40"}`} />
+              {on ? "Sound on" : waiting ? "Tap anywhere for sound" : "Enter with sound"}
             </button>
           </div>
         </div>

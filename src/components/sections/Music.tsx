@@ -14,7 +14,7 @@ import { SocialIcon } from "../ui/SocialIcon";
 export function Music() {
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
-  const { on, toggle, stop } = useSound();
+  const { playing: on, toggle, stop } = useSound();
   const [mix, setMix] = useState<string | null>(null);
   const { featured, genres, mixes } = site.music;
 

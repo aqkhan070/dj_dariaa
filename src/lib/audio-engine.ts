@@ -29,6 +29,7 @@ export class AmbientEngine {
   private beatIndex = 0;
   private noise: AudioBuffer;
   private stopTimer: number | null = null;
+  private chordIdx = 0;
 
   constructor() {
     const Ctx =
@@ -60,16 +61,16 @@ export class AmbientEngine {
     // Pad
     this.filter = ctx.createBiquadFilter();
     this.filter.type = "lowpass";
-    this.filter.frequency.value = 520;
-    this.filter.Q.value = 6;
+    this.filter.frequency.value = 1100;
+    this.filter.Q.value = 3;
     this.padGain = ctx.createGain();
-    this.padGain.gain.value = 0.09;
+    this.padGain.gain.value = 0.13;
     this.filter.connect(this.padGain).connect(this.bus);
 
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.07;
     const lfoAmt = ctx.createGain();
-    lfoAmt.gain.value = 380;
+    lfoAmt.gain.value = 500;
     lfo.connect(lfoAmt).connect(this.filter.frequency);
     lfo.start();
 
@@ -91,7 +92,8 @@ export class AmbientEngine {
   }
 
   private setChord(i: number, t: number) {
-    const chord = CHORDS[i % CHORDS.length];
+    this.chordIdx = i % CHORDS.length;
+    const chord = CHORDS[this.chordIdx];
     this.pad.forEach((o, idx) => {
       o.frequency.setTargetAtTime(midi(chord[idx % 3] - 12 * (idx > 2 ? 0 : 1)), t, 0.6);
     });
@@ -100,16 +102,34 @@ export class AmbientEngine {
   private kick(t: number) {
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
-    o.frequency.setValueAtTime(130, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-    g.gain.setValueAtTime(0.55, t);
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.13);
+    g.gain.setValueAtTime(0.75, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
     o.connect(g).connect(this.master);
     o.start(t);
     o.stop(t + 0.45);
   }
 
-  private hat(t: number, vol = 0.05) {
+  /** Off-beat bass stab — audible on laptop/phone speakers via harmonics. */
+  private bass(t: number) {
+    const o = this.ctx.createOscillator();
+    const f = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    o.type = "sawtooth";
+    o.frequency.value = midi(CHORDS[this.chordIdx][0] - 12);
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(1400, t);
+    f.frequency.exponentialRampToValueAtTime(260, t + 0.2);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    o.connect(f).connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + 0.26);
+  }
+
+  private hat(t: number, vol = 0.06) {
     const s = this.ctx.createBufferSource();
     s.buffer = this.noise;
     const hp = this.ctx.createBiquadFilter();
@@ -128,11 +148,12 @@ export class AmbientEngine {
     while (this.nextBeat < ahead) {
       const t = this.nextBeat;
       const bar = Math.floor(this.beatIndex / 4);
-      // Intro: pad only for 4 bars, then a soft pulse comes in
-      if (bar >= 2) this.kick(t);
-      if (bar >= 4) this.hat(t + BEAT / 2);
-      if (bar >= 6 && this.beatIndex % 2) this.hat(t + BEAT * 0.75, 0.025);
+      // Groove starts immediately so it is audible from the first second.
       if (this.beatIndex % 16 === 0) this.setChord(this.beatIndex / 16, t);
+      this.kick(t);
+      this.bass(t + BEAT / 2);
+      if (bar >= 1) this.hat(t + BEAT / 2);
+      if (bar >= 4 && this.beatIndex % 2) this.hat(t + BEAT * 0.75, 0.03);
       this.nextBeat += BEAT;
       this.beatIndex++;
     }
@@ -145,15 +166,24 @@ export class AmbientEngine {
     }
     // Called synchronously inside the user gesture; scheduling below works
     // on the context clock whether or not resume() has settled yet.
-    if (this.ctx.state === "suspended") void this.ctx.resume();
+    this.resume();
     const t = this.ctx.currentTime;
     this.master.gain.cancelScheduledValues(t);
     this.master.gain.setValueAtTime(this.master.gain.value, t);
-    this.master.gain.linearRampToValueAtTime(0.7, t + 2.5);
+    this.master.gain.linearRampToValueAtTime(0.8, t + 1.2);
     if (this.timer == null) {
       this.nextBeat = t + 0.1;
       this.timer = window.setInterval(this.schedule, 40);
     }
+  }
+
+  /** Resume the context (must be called inside a user gesture if blocked). */
+  resume() {
+    if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
+  }
+
+  get running() {
+    return this.ctx.state === "running";
   }
 
   stop() {
