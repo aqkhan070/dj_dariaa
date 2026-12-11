@@ -9,6 +9,7 @@ import type { CmsItem } from "@/lib/cms/types";
 import type { IgPost } from "@/lib/instagram";
 import { SocialIcon } from "../ui/SocialIcon";
 import { Moments } from "./Moments";
+import { IgPhoto } from "../ui/IgPhoto";
 import { useReveal } from "@/lib/useReveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { InstagramFeed } from "./InstagramFeed";
@@ -45,13 +46,22 @@ function Clip({ tile }: { tile: GalleryTile }) {
   );
 }
 
+const igLink = (u?: string) => {
+  const m = u?.match(/instagram\.com\/(p|reel|tv)\/([\w-]+)/i);
+  return m ? `https://www.instagram.com/${m[1]}/${m[2]}/` : undefined;
+};
+
 function fromCms(items: CmsItem[]): GalleryTile[] {
   const out: GalleryTile[] = [];
   for (const it of items) {
-    if (it.kind !== "image" && it.kind !== "event") continue;
+    if (it.kind === "song") continue;
     const m = it.media && it.media.type !== "audio" ? it.media : null;
     const src = m?.url ?? it.thumbnail;
-    if (!src) continue;
+    const ig = igLink(it.link);
+    if (!src) {
+      if (ig) out.push({ src: ig, embed: ig, href: ig, kind: "image", alt: it.title, w: 1080, h: 1350, tag: it.subtitle || it.title });
+      continue;
+    }
     out.push({
       src,
       kind: m?.type === "video" ? "video" : "image",
@@ -60,6 +70,7 @@ function fromCms(items: CmsItem[]): GalleryTile[] {
       w: 1000,
       h: m?.type === "video" ? 1333 : 1250,
       tag: it.kind === "event" ? it.title : it.subtitle || it.title,
+      href: ig,
     });
   }
   return out;
@@ -86,11 +97,12 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
 
   const all = useMemo(() => [...fromCms(items), ...fromInstagram(igPosts), ...site.gallery], [items, igPosts]);
   const tiles = useMemo(() => all.filter((t) => filter === "all" || (t.kind ?? "image") === filter), [all, filter]);
-  const current = open != null ? tiles[open] : null;
+  const nav = useMemo(() => tiles.filter((t) => !t.embed), [tiles]);
+  const current = open != null ? nav[open] : null;
 
   const step = useCallback(
-    (d: number) => setOpen((o) => (o == null ? o : (o + d + tiles.length) % tiles.length)),
-    [tiles.length],
+    (d: number) => setOpen((o) => (o == null ? o : (o + d + nav.length) % nav.length)),
+    [nav.length],
   );
 
   useEffect(() => {
@@ -140,11 +152,31 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
 
         {/* Masonry */}
         <ul className="mt-14 columns-2 gap-3 md:mt-20 md:columns-3 md:gap-5 xl:columns-4">
-          {tiles.map((t, i) => (
+          {tiles.map((t) => (
             <li key={t.href ?? t.src} className="mb-3 break-inside-avoid md:mb-5">
+              {t.embed ? (
+                <a
+                  href={t.embed}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${t.alt} — open on Instagram`}
+                  className="group relative block w-full overflow-hidden rounded-[3px] bg-char"
+                >
+                  <IgPhoto url={t.embed} alt={t.alt} />
+                  <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/85 via-transparent to-transparent opacity-80 transition-opacity duration-500 md:opacity-0 md:group-hover:opacity-100" />
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 md:p-4">
+                    <span className="text-[9px] leading-snug tracking-[0.25em] text-bone uppercase md:text-[10px] md:opacity-0 md:transition-opacity md:duration-500 md:group-hover:opacity-100">
+                      {t.tag}
+                    </span>
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink/60 backdrop-blur">
+                      <SocialIcon id="instagram" className="size-3.5 text-bone" />
+                    </span>
+                  </span>
+                </a>
+              ) : (
               <button
                 type="button"
-                onClick={() => setOpen(i)}
+                onClick={() => setOpen(nav.indexOf(t))}
                 aria-label={`Open ${t.alt}`}
                 className="group relative block w-full overflow-hidden rounded-[3px] bg-char text-left"
               >
@@ -179,6 +211,7 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
                 </span>
                 <span aria-hidden className="absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-crimson transition-transform duration-700 group-hover:scale-x-100" />
               </button>
+              )}
             </li>
           ))}
         </ul>
@@ -186,7 +219,7 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
 
       <Moments />
 
-      <InstagramFeed posts={items.filter((i) => i.kind === "post")} />
+      <InstagramFeed />
 
       <AnimatePresence>
         {current && (
@@ -216,7 +249,7 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
               )}
             </motion.div>
             <p className="absolute bottom-5 left-1/2 w-[80vw] -translate-x-1/2 text-center text-[10px] tracking-[0.3em] text-bone/80 uppercase">
-              {current.tag} <span className="text-mute">· {open! + 1}/{tiles.length}</span>
+              {current.tag} <span className="text-mute">· {open! + 1}/{nav.length}</span>
               {current.href && (
                 <a
                   href={current.href}
@@ -229,7 +262,7 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
                 </a>
               )}
             </p>
-            {tiles.length > 1 && (
+            {nav.length > 1 && (
               <>
                 <button
                   type="button"

@@ -34,6 +34,8 @@ export type GalleryTile = {
   poster?: string;
   /** Instagram post link (opens from the lightbox). */
   href?: string;
+  /** Instagram permalink rendered as a cropped official embed (photo only). */
+  embed?: string;
 };
 
 export type Social = {

@@ -48,7 +48,7 @@ function Clip({ src, poster, label, className = "" }: { src: string; poster: str
 
 export function Moments() {
   return (
-    <div className="mx-auto max-w-[1440px] px-5 pb-28 md:px-10 md:pb-44">
+    <div className="mx-auto max-w-[1440px] px-5 pt-24 md:px-10 md:pt-36">
       <div className="grid grid-cols-12 gap-x-6 gap-y-8 md:grid-rows-[auto_1fr] md:gap-y-10">
         {/* Heading — top right on desktop, first on mobile */}
         <div className="col-span-12 md:col-span-7 md:col-start-6 md:row-start-1 md:pl-6">
