@@ -10,6 +10,8 @@ type Props = {
   variant?: "bars" | "line";
   /** Idle animation amplitude when sound is off (0–1). */
   idle?: number;
+  /** Mirror the spectrum from the centre (bass in the middle). */
+  mirror?: boolean;
 };
 
 /**
@@ -17,7 +19,7 @@ type Props = {
  * engine is playing, otherwise breathes with a gentle synthetic motion.
  * Pauses when off-screen; static under prefers-reduced-motion.
  */
-export function Visualizer({ bars = 48, className, variant = "bars", idle = 0.35 }: Props) {
+export function Visualizer({ bars = 48, className, variant = "bars", idle = 0.35, mirror = false }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { getAnalyser } = useSound();
   const analyserRef = useRef(getAnalyser);
@@ -61,9 +63,10 @@ export function Visualizer({ bars = 48, className, variant = "bars", idle = 0.35
       if (a) {
         if (!data || data.length !== a.frequencyBinCount) data = new Uint8Array(a.frequencyBinCount);
         a.getByteFrequencyData(data);
-        const usable = Math.floor(data.length * 0.7);
+        const usable = Math.floor(data.length * (mirror ? 0.45 : 0.7));
         for (let i = 0; i < bars; i++) {
-          const v = data[Math.floor((i / bars) * usable)] / 255;
+          const pos = mirror ? Math.abs(i - (bars - 1) / 2) / (bars / 2) : i / bars;
+          const v = data[Math.floor(pos * usable)] / 255;
           smooth[i] += (v - smooth[i]) * 0.35;
         }
       } else {
@@ -124,7 +127,7 @@ export function Visualizer({ bars = 48, className, variant = "bars", idle = 0.35
       ro.disconnect();
       io.disconnect();
     };
-  }, [bars, variant, idle]);
+  }, [bars, variant, idle, mirror]);
 
   return <canvas ref={ref} aria-hidden className={className} />;
 }

@@ -8,6 +8,7 @@ import { Gallery } from "@/components/sections/Gallery";
 import { Connect } from "@/components/sections/Connect";
 import { Booking } from "@/components/sections/Booking";
 import { Footer } from "@/components/sections/Footer";
+import { BeatHeadphones } from "@/components/sound/BeatHeadphones";
 import { getCms } from "@/lib/cms/data";
 import { getInstagramPosts } from "@/lib/instagram";
 import { jsonLd } from "@/lib/seo";
@@ -36,6 +37,7 @@ export default async function Home() {
         <Booking settings={settings} />
       </main>
       <Footer settings={settings} />
+      <BeatHeadphones />
     </>
   );
 }

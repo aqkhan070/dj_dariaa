@@ -181,7 +181,7 @@ export function Nav() {
                 {socials.map((so) => (
                   <li key={so.id}>
                     <a href={so.href} target="_blank" rel="noreferrer" aria-label={`${so.label} — ${so.action}`} className="text-bone/70 hover:text-crimson">
-                      <SocialIcon id={so.id} className="size-[18px]" />
+                      <SocialIcon id={so.id} tone="brand" className="size-5" />
                     </a>
                   </li>
                 ))}

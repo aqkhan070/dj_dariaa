@@ -5,11 +5,12 @@ import { nav, phoneDigits, site, socials } from "@/content/site";
 import type { Settings } from "@/lib/cms/types";
 import { scrollToId } from "../SmoothScroll";
 import { SocialIcon } from "../ui/SocialIcon";
+import { Visualizer } from "../sound/Visualizer";
 
 export function Footer({ settings }: { settings: Settings }) {
   const wa = phoneDigits(settings.whatsapp);
   return (
-    <footer className="relative overflow-hidden border-t border-bone/10 bg-ink pt-20 pb-8">
+    <footer className="relative overflow-hidden border-t border-bone/10 bg-ink pt-20 pb-24 md:pb-28">
       <div className="mx-auto max-w-[1440px] px-5 md:px-10">
         <div className="grid grid-cols-12 gap-y-12">
           <div className="col-span-12 md:col-span-5">
@@ -46,12 +47,12 @@ export function Footer({ settings }: { settings: Settings }) {
                 rel="noreferrer"
                 className="flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone/80 uppercase hover:text-crimson"
               >
-                <SocialIcon id={so.id} /> {so.label}
+                <SocialIcon id={so.id} tone="brand" className="size-5" /> {so.label}
               </a>
             ))}
             {wa && (
               <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone/80 uppercase hover:text-crimson">
-                <SocialIcon id="whatsapp" /> WhatsApp
+                <SocialIcon id="whatsapp" tone="brand" className="size-5" /> WhatsApp
               </a>
             )}
             {settings.bookingEmail && (
@@ -63,8 +64,10 @@ export function Footer({ settings }: { settings: Settings }) {
         </div>
       </div>
 
-      <div aria-hidden className="pointer-events-none mt-16 flex justify-center select-none">
-        <span className="font-display text-[34vw] leading-[0.75] text-transparent [-webkit-text-stroke:1px_rgb(181_18_38/0.35)]">
+      <div aria-hidden className="pointer-events-none relative mt-16 flex justify-center select-none">
+        <Visualizer bars={72} idle={0.75} mirror className="absolute inset-x-[4%] top-[8%] bottom-[8%] h-[84%] w-[92%] opacity-45" />
+        <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_50%,transparent_30%,#080808_95%)]" />
+        <span className="relative font-display text-[34vw] leading-[0.75] text-transparent [-webkit-text-stroke:1px_rgb(181_18_38/0.7)]">
           DARYA
         </span>
       </div>

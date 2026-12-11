@@ -90,7 +90,7 @@ export function Hero() {
       ref={root}
       id="top"
       aria-label="DJ Darya — introduction"
-      className="relative h-[100svh] min-h-[620px] overflow-hidden bg-ink"
+      className="relative h-[100svh] min-h-[540px] overflow-hidden bg-ink"
     >
       {/* ---------- Atmosphere ---------- */}
       <div data-bg className="absolute inset-0 -top-[8%] h-[116%]">
@@ -143,7 +143,7 @@ export function Hero() {
       <div data-flash aria-hidden className="pointer-events-none absolute inset-0 bg-crimson opacity-0 mix-blend-overlay" />
 
       {/* ---------- Content ---------- */}
-      <div data-content className="relative z-10 flex h-full flex-col px-5 pt-24 pb-6 md:px-10 md:pt-28 md:pb-8">
+      <div data-content className="relative z-10 flex h-full flex-col px-5 pt-24 pb-6 md:px-10 md:pt-28 md:pb-8 [@media(max-height:820px)]:pt-20 [@media(max-height:820px)]:pb-5">
         <div className="flex items-start justify-between text-[10px] tracking-[0.32em] text-mute uppercase md:text-[11px]">
           <p data-fade>
             Resident DJ <span className="text-crimson">/</span> {site.events.residency.venue}
@@ -160,7 +160,7 @@ export function Hero() {
           <div data-ghost-wrap aria-hidden className="pointer-events-none absolute inset-x-0 -top-[14%] flex justify-center">
             <span
               data-ghost
-              className="text-outline font-display text-[56vw] md:text-[clamp(8rem,44vw,44rem)] leading-[0.8] tracking-[-0.01em] select-none"
+              className="text-outline font-display text-[56vw] md:text-[clamp(7rem,min(44vw,62svh),44rem)] leading-[0.8] tracking-[-0.01em] select-none"
             >
               {site.name}
             </span>
@@ -168,7 +168,7 @@ export function Hero() {
 
           <h1 data-title className="relative flex justify-center font-display leading-[0.78] tracking-[-0.005em]">
             <span className="sr-only">DJ Darya</span>
-            <span aria-hidden className="flex text-[48vw] md:text-[clamp(7.5rem,37vw,34rem)]">
+            <span aria-hidden className="flex text-[min(48vw,42svh)] md:text-[clamp(6rem,min(37vw,46svh),34rem)]">
               {site.name.split("").map((c, i) => (
                 <span key={i} className="inline-block overflow-hidden pb-[0.04em]">
                   <span
@@ -182,7 +182,7 @@ export function Hero() {
             </span>
           </h1>
 
-          <div className="mx-auto mt-4 flex max-w-5xl flex-col items-center gap-7 md:mt-6">
+          <div className="mx-auto mt-4 flex max-w-5xl flex-col items-center gap-7 md:mt-6 [@media(max-height:820px)]:mt-3 [@media(max-height:820px)]:gap-4">
             <div data-rule className="h-px w-full max-w-md origin-center bg-gradient-to-r from-transparent via-crimson to-transparent" />
             <p
               data-fade
