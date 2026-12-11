@@ -7,7 +7,7 @@ import { phoneDigits, site, socials } from "@/content/site";
 import type { Settings } from "@/lib/cms/types";
 import { useReveal } from "@/lib/useReveal";
 import { gsap } from "@/lib/gsap";
-import { SocialIcon, brandColor } from "../ui/SocialIcon";
+import { SocialIcon } from "../ui/SocialIcon";
 
 type Card = { id: string; label: string; handle: string; href: string; action: string; photo?: string; external?: boolean };
 
@@ -20,6 +20,19 @@ const photos: Record<string, string> = {
   tiktok: "/media/darya-closeup.jpg",
   threads: "/media/daria-djanemag.jpg",
 };
+
+/** Two-tone glow per platform: brand colour + a lighter partner for rings and spotlight. */
+const glow: Record<string, [string, string]> = {
+  instagram: ["#FF0069", "#FCAF45"],
+  soundcloud: ["#FF5500", "#FF9A3D"],
+  mixcloud: ["#6B4BFF", "#A08CFF"],
+  youtube: ["#FF0033", "#FF6B6B"],
+  tiktok: ["#FE2C55", "#25F4EE"],
+  threads: ["#B9B9C3", "#FFFFFF"],
+  whatsapp: ["#25D366", "#8CF5B5"],
+  call: ["#B51226", "#FF5A6E"],
+};
+const orbit = Object.values(glow).slice(0, 7).map(([g]) => g);
 
 /** "Follow the frequency" — a central SOCIAL hub that every platform bursts out of. */
 export function Connect({ settings }: { settings: Settings }) {
@@ -63,6 +76,16 @@ export function Connect({ settings }: { settings: Settings }) {
     return () => ctx.revert();
   }, []);
 
+  // Cursor spotlight: one delegated listener writing CSS vars (no re-renders).
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const card = (e.target as HTMLElement).closest<HTMLElement>("[data-card]");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    card.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
+
   return (
     <section ref={ref} id="connect" aria-labelledby="connect-h" className="relative overflow-x-clip bg-ink py-24 md:py-36">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_40%_at_50%_58%,rgb(112_13_27/0.35),transparent_70%)]" />
@@ -102,67 +125,116 @@ export function Connect({ settings }: { settings: Settings }) {
         </div>
 
         {/* Hub + cards. Desktop: hub in the middle of a 3×3 grid; smaller screens: hub on top. */}
-        <div className="mt-14 grid grid-cols-2 gap-3 md:mt-20 md:gap-5 lg:grid-cols-3 lg:grid-rows-3">
-          <div className="col-span-2 grid place-items-center py-6 lg:col-span-1 lg:col-start-2 lg:row-start-2 lg:py-0">
+        <div onPointerMove={onPointerMove} className="mt-14 grid grid-cols-2 gap-3 md:mt-20 md:gap-5 lg:grid-cols-3 lg:grid-rows-3">
+          <div className="col-span-2 grid place-items-center py-8 lg:col-span-1 lg:col-start-2 lg:row-start-2 lg:py-0">
             <div data-hub className="relative grid size-40 place-items-center md:size-48">
-              <span aria-hidden className="absolute inset-0 rounded-full bg-crimson/25 blur-2xl" />
-              <span aria-hidden className="hub-ring absolute -inset-3 rounded-full border border-dashed border-bone/15" />
+              <span aria-hidden className="absolute -inset-4 rounded-full bg-crimson/30 blur-3xl" />
+              {/* orbit: dashed track carrying one dot per platform colour */}
+              <span aria-hidden className="hub-ring absolute -inset-4 rounded-full border border-dashed border-bone/15 [--r:6rem] md:[--r:7rem]">
+                {orbit.map((g, i) => (
+                  <span
+                    key={i}
+                    className="absolute top-1/2 left-1/2 size-2 rounded-full"
+                    style={{
+                      background: g,
+                      boxShadow: `0 0 14px ${g}`,
+                      transform: `translate(-50%, -50%) rotate(${(360 / orbit.length) * i}deg) translateY(calc(-1 * var(--r)))`,
+                    }}
+                  />
+                ))}
+              </span>
               <span aria-hidden className="hub-pulse absolute inset-0 rounded-full border border-crimson/60" />
-              <span className="relative grid size-full place-items-center rounded-full border border-white/15 bg-white/[0.05] shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_30px_80px_-20px_rgb(181_18_38/0.6)] backdrop-blur-xl">
+              <span aria-hidden className="hub-sweep absolute -inset-1 rounded-full" />
+              <span className="relative grid size-full place-items-center rounded-full border border-white/15 bg-[radial-gradient(circle_at_30%_25%,rgb(255_255_255/0.14),rgb(255_255_255/0.03)_60%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_30px_80px_-20px_rgb(181_18_38/0.7)] backdrop-blur-xl">
                 <span className="text-center">
-                  <span className="block font-display text-5xl leading-none tracking-[0.04em] text-bone md:text-6xl">SOCIAL</span>
+                  <span className="block bg-gradient-to-b from-white to-bone/70 bg-clip-text font-display text-5xl leading-none tracking-[0.04em] text-transparent md:text-6xl">
+                    SOCIAL
+                  </span>
                   <span className="mt-2 block text-[9px] tracking-[0.4em] text-mute uppercase">{site.handle}</span>
                 </span>
               </span>
             </div>
           </div>
 
-          {cards.map((c) => (
-            <a
-              key={c.id}
-              data-card
-              href={c.href}
-              {...(c.external ? { target: "_blank", rel: "noreferrer" } : {})}
-              aria-label={`${c.label} — ${c.action} ${c.handle}`}
-              style={{ "--brand": brandColor[c.id] ?? "#b51226" } as React.CSSProperties}
-              className="group relative flex min-h-36 flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-white/[0.035] p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] backdrop-blur-md transition-[translate,border-color,background-color] duration-500 ease-(--ease-out-expo) hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--brand)_55%,transparent)] hover:bg-white/[0.06] md:min-h-44 md:p-6"
-            >
-              <span
-                aria-hidden
-                className="absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100"
-                style={{ background: "radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--brand) 24%, transparent), transparent 70%)" }}
-              />
-              <span className="relative flex items-start justify-between">
-                <span className="relative">
-                  <span className="relative block size-14 overflow-hidden rounded-2xl bg-bone/[0.05] ring-1 ring-white/10 md:size-16">
-                    {c.photo ? (
-                      <Image src={c.photo} alt="" fill sizes="64px" className="object-cover transition-transform duration-700 group-hover:scale-110" />
-                    ) : (
-                      <span className="grid size-full place-items-center">
-                        {c.id === "call" ? <Phone className="size-6 text-crimson" strokeWidth={1.5} /> : <SocialIcon id={c.id} tone="brand" className="size-7" />}
+          {cards.map((c) => {
+            const [g1, g2] = glow[c.id] ?? glow.call;
+            return (
+              <a
+                key={c.id}
+                data-card
+                href={c.href}
+                {...(c.external ? { target: "_blank", rel: "noreferrer" } : {})}
+                aria-label={`${c.label} — ${c.action} ${c.handle}`}
+                style={{ "--g1": g1, "--g2": g2 } as React.CSSProperties}
+                className="group relative isolate flex min-h-44 flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#0d0d0f]/80 p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] backdrop-blur-md transition-[translate,border-color,box-shadow] duration-500 ease-(--ease-out-expo) hover:-translate-y-1.5 hover:border-[color-mix(in_srgb,var(--g1)_60%,transparent)] hover:shadow-[0_30px_80px_-30px_var(--g1)] md:min-h-56 md:p-7"
+              >
+                {/* her photo, fading in from the right */}
+                {c.photo && (
+                  <span aria-hidden className="absolute inset-y-0 right-0 -z-10 w-[62%] [mask-image:linear-gradient(to_left,#000_20%,transparent)]">
+                    <Image
+                      src={c.photo}
+                      alt=""
+                      fill
+                      sizes="(min-width:1024px) 20vw, 30vw"
+                      className="object-cover opacity-40 grayscale-[35%] transition-[opacity,scale,filter] duration-700 group-hover:scale-105 group-hover:opacity-75 group-hover:grayscale-0"
+                    />
+                  </span>
+                )}
+                {/* brand glow, cursor spotlight, top accent line */}
+                <span aria-hidden className="absolute -top-20 -left-20 -z-10 size-56 rounded-full bg-[radial-gradient(circle,var(--g1),transparent_65%)] opacity-35 blur-2xl transition-opacity duration-700 group-hover:opacity-70" />
+                <span
+                  aria-hidden
+                  className="absolute inset-0 -z-10 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                  style={{ background: "radial-gradient(240px circle at var(--mx,50%) var(--my,50%), color-mix(in srgb, var(--g2) 24%, transparent), transparent 70%)" }}
+                />
+                <span aria-hidden className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[var(--g1)] to-transparent opacity-80" />
+                {/* oversized logo watermark */}
+                <span aria-hidden className="absolute -right-5 -bottom-6 -z-10 -rotate-12 text-white opacity-[0.05] transition-[opacity,rotate,scale] duration-700 group-hover:rotate-0 group-hover:scale-110 group-hover:opacity-[0.12]">
+                  {c.id === "call" ? <Phone className="size-32 md:size-44" strokeWidth={1} /> : <SocialIcon id={c.id} className="size-32 md:size-44" />}
+                </span>
+
+                <span className="flex items-start justify-between">
+                  {/* story-style gradient ring avatar */}
+                  <span className="relative">
+                    <span className="block rounded-full bg-[conic-gradient(from_200deg,var(--g1),var(--g2),var(--g1))] p-[2px] transition-transform duration-500 group-hover:scale-105">
+                      <span className="block rounded-full bg-[#0d0d0f] p-[3px]">
+                        <span className="relative grid size-14 place-items-center overflow-hidden rounded-full bg-bone/[0.05] md:size-16">
+                          {c.photo ? (
+                            <Image src={c.photo} alt="" fill sizes="64px" className="object-cover" />
+                          ) : c.id === "call" ? (
+                            <Phone className="size-6 text-crimson" strokeWidth={1.5} />
+                          ) : (
+                            <SocialIcon id={c.id} tone="brand" className="size-7" />
+                          )}
+                        </span>
+                      </span>
+                    </span>
+                    {c.photo && (
+                      <span className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full border-2 border-[#0d0d0f] bg-[#151517] md:size-8">
+                        <SocialIcon id={c.id} tone="brand" className="size-3.5 md:size-4" />
                       </span>
                     )}
                   </span>
-                  {c.photo && (
-                    <span className="absolute -right-2 -bottom-2 grid size-7 place-items-center rounded-full border border-white/15 bg-ink/80 backdrop-blur md:size-8">
-                      <SocialIcon id={c.id} tone="brand" className="size-3.5 md:size-4" />
+                  <span className="grid size-10 place-items-center rounded-full border border-white/15 bg-white/[0.04] backdrop-blur transition-[background-color,border-color,rotate] duration-500 group-hover:rotate-45 group-hover:border-transparent group-hover:bg-[var(--g1)]">
+                    <ArrowUpRight className="size-4 text-bone" strokeWidth={1.5} />
+                  </span>
+                </span>
+
+                <span className="mt-6 block min-w-0">
+                  <span className="flex items-center gap-2.5">
+                    {c.id === "call" ? <Phone className="size-5 text-crimson" strokeWidth={1.75} /> : <SocialIcon id={c.id} tone="brand" className="size-5" />}
+                    <span className="font-display text-3xl leading-none tracking-wide text-bone md:text-[2.6rem]">{c.label}</span>
+                  </span>
+                  <span className="mt-3 flex items-center justify-between gap-2">
+                    <span className="truncate text-[11px] tracking-[0.06em] text-bone/60 md:text-xs">{c.handle}</span>
+                    <span className="shrink-0 rounded-full border border-[color-mix(in_srgb,var(--g1)_55%,transparent)] px-3 py-1.5 text-[9px] tracking-[0.28em] text-bone uppercase transition-colors duration-500 group-hover:bg-[color-mix(in_srgb,var(--g1)_35%,transparent)] md:text-[10px]">
+                      {c.action}
                     </span>
-                  )}
+                  </span>
                 </span>
-                <ArrowUpRight className="size-5 text-bone/40 transition-transform duration-500 group-hover:rotate-45 group-hover:text-bone" strokeWidth={1.25} />
-              </span>
-              <span className="relative mt-5 block min-w-0">
-                <span className="flex items-center gap-2">
-                  {c.id === "call" ? <Phone className="size-4 text-crimson" strokeWidth={1.75} /> : <SocialIcon id={c.id} tone="brand" className="size-4" />}
-                  <span className="font-display text-2xl leading-none tracking-wide text-bone md:text-3xl">{c.label}</span>
-                </span>
-                <span className="mt-2 flex items-center justify-between gap-2 text-[10px] tracking-[0.22em] uppercase">
-                  <span className="truncate text-mute normal-case tracking-[0.08em]">{c.handle}</span>
-                  <span className="shrink-0 text-bone/70 transition-colors group-hover:text-[var(--brand)]">{c.action}</span>
-                </span>
-              </span>
-            </a>
-          ))}
+              </a>
+            );
+          })}
         </div>
       </div>
     </section>
