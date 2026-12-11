@@ -6,9 +6,10 @@ import { redirect } from "next/navigation";
 import { checkCredentials, createSession, destroySession, isAdmin } from "@/lib/auth";
 import { CMS_TAG, readBookings, readCmsFresh } from "@/lib/cms/data";
 import { writeJson } from "@/lib/cms/store";
+import { IG_TAG, checkIgToken, type IgAuth } from "@/lib/instagram";
 import type { Booking, BookingStatus, CmsItem, ItemKind, MediaType } from "@/lib/cms/types";
 
-export type ActionState = { ok?: boolean; error?: string };
+export type ActionState = { ok?: boolean; error?: string; message?: string };
 
 const str = (fd: FormData, k: string, max = 500) => {
   const v = fd.get(k);
@@ -165,5 +166,39 @@ export async function removeBooking(id: string): Promise<ActionState> {
     return fail(e);
   }
   refresh();
+  return { ok: true };
+}
+
+/* ---------- instagram ---------- */
+
+export async function connectInstagram(_: ActionState, fd: FormData): Promise<ActionState> {
+  await guard();
+  const token = str(fd, "igToken", 1000).replace(/\s+/g, "");
+  if (!token) return { error: "Paste the Instagram access token." };
+  try {
+    const { username, mediaCount } = await checkIgToken(token);
+    const now = new Date();
+    await writeJson("instagram.json", {
+      token,
+      username,
+      savedAt: now.toISOString(),
+      refreshedAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + 60 * 24 * 3600 * 1000).toISOString(),
+    } satisfies IgAuth);
+    updateTag(IG_TAG);
+    return { ok: true, message: `Connected @${username} · ${mediaCount} posts — they are now in the gallery.` };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function disconnectInstagram(): Promise<ActionState> {
+  await guard();
+  try {
+    await writeJson("instagram.json", null);
+  } catch (e) {
+    return fail(e);
+  }
+  updateTag(IG_TAG);
   return { ok: true };
 }

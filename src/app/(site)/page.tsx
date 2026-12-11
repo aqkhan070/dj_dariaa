@@ -9,10 +9,11 @@ import { Connect } from "@/components/sections/Connect";
 import { Booking } from "@/components/sections/Booking";
 import { Footer } from "@/components/sections/Footer";
 import { getCms } from "@/lib/cms/data";
+import { getInstagramPosts } from "@/lib/instagram";
 import { jsonLd } from "@/lib/seo";
 
 export default async function Home() {
-  const { items, settings } = await getCms();
+  const [{ items, settings }, igPosts] = await Promise.all([getCms(), getInstagramPosts()]);
 
   return (
     <>
@@ -30,7 +31,7 @@ export default async function Home() {
         <About />
         <Music songs={items.filter((i) => i.kind === "song")} />
         <Events events={items.filter((i) => i.kind === "event")} />
-        <Gallery items={items.filter((i) => i.kind !== "song")} />
+        <Gallery items={items.filter((i) => i.kind !== "song")} igPosts={igPosts} />
         <Connect settings={settings} />
         <Booking settings={settings} />
       </main>

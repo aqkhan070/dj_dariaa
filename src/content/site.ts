@@ -32,6 +32,8 @@ export type GalleryTile = {
   tag: string;
   kind?: "image" | "video";
   poster?: string;
+  /** Instagram post link (opens from the lightbox). */
+  href?: string;
 };
 
 export type Social = {
@@ -147,18 +149,26 @@ export const site = {
 
   /** Pinterest-style gallery (newest admin uploads are added in front). */
   gallery: [
-    { src: "/media/gitex-together.jpg", alt: "DJ Darya with a guest at the GITEX Global TechCation booth", w: 1200, h: 1600, tag: "GITEX Global · TechCation" },
-    { src: "/media/3.mp4", poster: "/media/posters/3.jpg", kind: "video", alt: "DJ Darya on the decks at GITEX Global", w: 720, h: 960, tag: "GITEX Global · Decks" },
     { src: "/media/daria-djanemag.jpg", alt: "DJ Darya — DJaneMag UAE × Live Nation UAE showcase", w: 1080, h: 1080, tag: "DJaneMag UAE × Live Nation" },
-    { src: "/media/4.mp4", poster: "/media/posters/4.jpg", kind: "video", alt: "DJ Darya vibes at GITEX Global", w: 720, h: 960, tag: "GITEX Global · Vibes" },
     { src: "/media/daria-live.jpg", alt: "DJ Darya live set", w: 1280, h: 720, tag: "Live set" },
     { src: "/media/darya-closeup.jpg", alt: "DJ Darya close-up", w: 600, h: 800, tag: "Live" },
-    { src: "/media/2.mp4", poster: "/media/posters/2.jpg", kind: "video", alt: "Backstage with DJ Darya at GITEX Global", w: 720, h: 960, tag: "GITEX Global · Backstage" },
     { src: "/media/daria-portrait.jpg", alt: "DJ Darya portrait", w: 1400, h: 1400, tag: "Portrait" },
   ] as GalleryTile[],
 
-  /** Instagram posts embedded in full (more can be added from /admin). */
-  instagramPosts: ["https://www.instagram.com/p/DgvUCpPgBdR/"],
+  /** Extra Instagram posts to embed in full (more can be added from /admin). */
+  instagramPosts: [] as string[],
+};
+
+/** "Moments together" — GITEX Global TechCation (files supplied by the site owner). */
+export const moments = {
+  title: "GITEX Global",
+  subtitle: "TechCation · Dubai",
+  photo: { src: "/media/gitex-together.jpg", alt: "DJ Darya with a guest at the GITEX Global TechCation booth" },
+  videos: [
+    { src: "/media/3.mp4", poster: "/media/posters/3.jpg", label: "Decks" },
+    { src: "/media/4.mp4", poster: "/media/posters/4.jpg", label: "Vibes" },
+    { src: "/media/2.mp4", poster: "/media/posters/2.jpg", label: "Backstage" },
+  ],
 };
 
 export const nav = [

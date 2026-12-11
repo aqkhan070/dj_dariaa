@@ -22,6 +22,8 @@ import type { Booking, BookingStatus, CmsItem, ItemKind, Settings } from "@/lib/
 import {
   addBooking,
   addItem,
+  connectInstagram,
+  disconnectInstagram,
   logout,
   removeBooking,
   removeItem,
@@ -48,7 +50,10 @@ const HELP: Record<ItemKind, string> = {
   song: "SoundCloud, Mixcloud or YouTube link — or upload an audio file. Appears at the top of the Music list.",
 };
 
+type IgStatus = { connected: boolean; username: string | null; expiresAt: string | null; fromEnv: boolean };
+
 type Props = {
+  instagram: IgStatus;
   items: CmsItem[];
   settings: Settings;
   bookings: Booking[];
@@ -56,7 +61,7 @@ type Props = {
   readOnly: boolean;
 };
 
-export function AdminApp({ items, settings, bookings, uploadMode, readOnly }: Props) {
+export function AdminApp({ items, settings, bookings, uploadMode, readOnly, instagram }: Props) {
   const [tab, setTab] = useState<Tab>("bookings");
   const fresh = bookings.filter((b) => b.status === "new").length;
 
@@ -110,7 +115,12 @@ export function AdminApp({ items, settings, bookings, uploadMode, readOnly }: Pr
 
       <div className="mt-8">
         {tab === "bookings" && <Bookings bookings={bookings} />}
-        {tab === "settings" && <SettingsForm settings={settings} />}
+        {tab === "settings" && (
+          <div className="grid gap-8 lg:grid-cols-2">
+            <InstagramCard ig={instagram} />
+            <SettingsForm settings={settings} />
+          </div>
+        )}
         {tab !== "bookings" && tab !== "settings" && (
           <ContentTab key={tab} kind={tab} items={items.filter((i) => i.kind === tab)} uploadMode={uploadMode} />
         )}
@@ -136,7 +146,7 @@ function Status({ state, okText = "Saved" }: { state: ActionState; okText?: stri
   if (state.ok)
     return (
       <p role="status" className="inline-flex items-center gap-2 text-sm text-emerald-400">
-        <Check className="size-4" /> {okText}
+        <Check className="size-4" /> {state.message ?? okText}
       </p>
     );
   return null;
@@ -566,5 +576,57 @@ function SettingsForm({ settings }: { settings: Settings }) {
         <Status state={state} okText="Saved — live on the site" />
       </div>
     </form>
+  );
+}
+
+/* ---------------- instagram ---------------- */
+
+function InstagramCard({ ig }: { ig: IgStatus }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(connectInstagram, {});
+  const [busy, start] = useTransition();
+  return (
+    <div className="space-y-5 self-start border border-bone/10 bg-char/40 p-5 md:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-3xl leading-none">Instagram feed</h2>
+        <span className={`rounded-full px-2.5 py-1 text-[9px] tracking-[0.2em] uppercase ${ig.connected ? "bg-emerald-500/90 text-ink" : "bg-crimson text-bone"}`}>
+          {ig.connected ? "Connected" : "Not connected"}
+        </span>
+      </div>
+      {ig.connected ? (
+        <p className="text-sm text-mute">
+          {ig.username ? `@${ig.username} — ` : ""}all posts show automatically in the Gallery and refresh every hour.
+          {ig.expiresAt && !ig.fromEnv && ` Token renews automatically (current one valid until ${new Date(ig.expiresAt).toLocaleDateString()}).`}
+          {ig.fromEnv && " Using INSTAGRAM_ACCESS_TOKEN from the environment."}
+        </p>
+      ) : (
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-mute">
+          <li>In the Instagram app: make @dj.daria.dxb a <b className="text-bone">Professional</b> account (Creator or Business) if it isn’t already.</li>
+          <li>
+            Go to <b className="text-bone">developers.facebook.com</b> → My Apps → Create app → add <b className="text-bone">Instagram</b> (“API setup with Instagram login”).
+          </li>
+          <li>Under “Generate access tokens” click <b className="text-bone">Add account</b>, log in as @dj.daria.dxb, then <b className="text-bone">Generate token</b>.</li>
+          <li>Paste the token below and press Connect.</li>
+        </ol>
+      )}
+      <form action={action} className="space-y-3">
+        <input name="igToken" placeholder={ig.connected ? "Paste a new token to replace" : "IGAA…"} className="adm-input font-mono text-xs" autoComplete="off" />
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="submit" disabled={pending} className="adm-btn">
+            {pending ? <Loader2 className="size-4 animate-spin" /> : ig.connected ? "Replace token" : "Connect"}
+          </button>
+          {ig.connected && !ig.fromEnv && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => confirm("Disconnect Instagram? Posts will disappear from the gallery.") && start(async () => void (await disconnectInstagram()))}
+              className="text-[10px] tracking-[0.3em] text-crimson uppercase hover:text-bone"
+            >
+              Disconnect
+            </button>
+          )}
+          <Status state={state} />
+        </div>
+      </form>
+    </div>
   );
 }

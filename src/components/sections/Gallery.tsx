@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { site, type GalleryTile } from "@/content/site";
 import type { CmsItem } from "@/lib/cms/types";
+import type { IgPost } from "@/lib/instagram";
+import { SocialIcon } from "../ui/SocialIcon";
+import { Moments } from "./Moments";
 import { useReveal } from "@/lib/useReveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { InstagramFeed } from "./InstagramFeed";
@@ -62,13 +65,26 @@ function fromCms(items: CmsItem[]): GalleryTile[] {
   return out;
 }
 
-export function Gallery({ items = [] }: { items?: CmsItem[] }) {
+function fromInstagram(posts: IgPost[]): GalleryTile[] {
+  return posts.map((p) => ({
+    src: p.video ?? p.image,
+    poster: p.video ? p.image : undefined,
+    kind: p.video ? "video" : "image",
+    alt: p.caption ? p.caption.slice(0, 120) : "Instagram post by @dj.daria.dxb",
+    w: 1080,
+    h: 1350,
+    tag: p.caption ? p.caption.split(String.fromCharCode(10))[0].slice(0, 70) : "Instagram",
+    href: p.permalink,
+  }));
+}
+
+export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPosts?: IgPost[] }) {
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<number | null>(null);
 
-  const all = useMemo(() => [...fromCms(items), ...site.gallery], [items]);
+  const all = useMemo(() => [...fromCms(items), ...fromInstagram(igPosts), ...site.gallery], [items, igPosts]);
   const tiles = useMemo(() => all.filter((t) => filter === "all" || (t.kind ?? "image") === filter), [all, filter]);
   const current = open != null ? tiles[open] : null;
 
@@ -125,7 +141,7 @@ export function Gallery({ items = [] }: { items?: CmsItem[] }) {
         {/* Masonry */}
         <ul className="mt-14 columns-2 gap-3 md:mt-20 md:columns-3 md:gap-5 xl:columns-4">
           {tiles.map((t, i) => (
-            <li key={t.src} className="mb-3 break-inside-avoid md:mb-5">
+            <li key={t.href ?? t.src} className="mb-3 break-inside-avoid md:mb-5">
               <button
                 type="button"
                 onClick={() => setOpen(i)}
@@ -150,7 +166,12 @@ export function Gallery({ items = [] }: { items?: CmsItem[] }) {
                   <span className="text-[9px] leading-snug tracking-[0.25em] text-bone uppercase md:translate-y-2 md:text-[10px] md:opacity-0 md:transition-all md:duration-500 md:group-hover:translate-y-0 md:group-hover:opacity-100">
                     {t.tag}
                   </span>
-                  {t.kind === "video" && (
+                  {t.href && (
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink/60 backdrop-blur">
+                      <SocialIcon id="instagram" className="size-3.5 text-bone" />
+                    </span>
+                  )}
+                  {t.kind === "video" && !t.href && (
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink/60 backdrop-blur">
                       <Play className="size-3 fill-bone text-bone" />
                     </span>
@@ -162,6 +183,8 @@ export function Gallery({ items = [] }: { items?: CmsItem[] }) {
           ))}
         </ul>
       </div>
+
+      <Moments />
 
       <InstagramFeed posts={items.filter((i) => i.kind === "post")} />
 
@@ -194,6 +217,17 @@ export function Gallery({ items = [] }: { items?: CmsItem[] }) {
             </motion.div>
             <p className="absolute bottom-5 left-1/2 w-[80vw] -translate-x-1/2 text-center text-[10px] tracking-[0.3em] text-bone/80 uppercase">
               {current.tag} <span className="text-mute">· {open! + 1}/{tiles.length}</span>
+              {current.href && (
+                <a
+                  href={current.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="mt-3 flex items-center justify-center gap-2 text-bone hover:text-crimson"
+                >
+                  <SocialIcon id="instagram" className="size-3.5" /> View on Instagram <ArrowUpRight className="size-3.5" />
+                </a>
+              )}
             </p>
             {tiles.length > 1 && (
               <>

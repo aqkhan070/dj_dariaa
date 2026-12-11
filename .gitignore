@@ -42,3 +42,4 @@ next-env.d.ts
 
 # admin bookings (personal data)
 /data/bookings.json
+/data/instagram.json

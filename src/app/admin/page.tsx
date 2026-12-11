@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
 import { readBookings, readCmsFresh } from "@/lib/cms/data";
 import { blobEnabled } from "@/lib/cms/store";
+import { readIgAuth, refreshIgTokenIfDue } from "@/lib/instagram";
 import { AdminApp } from "./AdminApp";
 
 export default function AdminPage() {
@@ -15,7 +16,8 @@ export default function AdminPage() {
 
 async function Dashboard() {
   if (!(await isAdmin())) redirect("/admin/login");
-  const [cms, bookings] = await Promise.all([readCmsFresh(), readBookings()]);
+  await refreshIgTokenIfDue();
+  const [cms, bookings, ig] = await Promise.all([readCmsFresh(), readBookings(), readIgAuth()]);
   const blob = blobEnabled();
   return (
     <AdminApp
@@ -24,6 +26,12 @@ async function Dashboard() {
       bookings={bookings}
       uploadMode={blob ? "blob" : "local"}
       readOnly={!blob && !!process.env.VERCEL}
+      instagram={{
+        connected: !!(ig?.token || process.env.INSTAGRAM_ACCESS_TOKEN),
+        username: ig?.username ?? null,
+        expiresAt: ig?.expiresAt ?? null,
+        fromEnv: !!process.env.INSTAGRAM_ACCESS_TOKEN,
+      }}
     />
   );
 }
