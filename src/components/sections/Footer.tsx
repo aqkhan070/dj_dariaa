@@ -1,0 +1,69 @@
+"use client";
+
+import { ArrowUp, Headphones } from "lucide-react";
+import { nav, site } from "@/content/site";
+import { scrollToId } from "../SmoothScroll";
+import { InstagramIcon } from "../ui/InstagramIcon";
+
+export function Footer() {
+  return (
+    <footer className="relative overflow-hidden border-t border-bone/10 bg-ink pt-20 pb-8">
+      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
+        <div className="grid grid-cols-12 gap-y-12">
+          <div className="col-span-12 md:col-span-5">
+            <p className="text-[10px] tracking-[0.35em] text-mute uppercase">Bookings & inquiries</p>
+            <button
+              type="button"
+              onClick={() => scrollToId("booking")}
+              className="group mt-4 text-left font-display text-5xl leading-none text-bone md:text-6xl"
+            >
+              Let’s make <span className="text-crimson transition-colors group-hover:text-bone">noise.</span>
+            </button>
+          </div>
+          <nav aria-label="Footer" className="col-span-6 md:col-span-3 md:col-start-7">
+            <ul className="space-y-3">
+              {nav.map((n) => (
+                <li key={n.id}>
+                  <button
+                    type="button"
+                    onClick={() => scrollToId(n.id)}
+                    className="text-[11px] tracking-[0.3em] text-mute uppercase transition-colors hover:text-bone"
+                  >
+                    {n.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="col-span-6 space-y-3 md:col-span-3">
+            <a href={site.links.instagram} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone/80 uppercase hover:text-crimson">
+              <InstagramIcon /> Instagram
+            </a>
+            <a href={site.links.soundcloud} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone/80 uppercase hover:text-crimson">
+              <Headphones className="size-4" strokeWidth={1.5} /> SoundCloud
+            </a>
+            {site.bookingEmail && (
+              <a href={`mailto:${site.bookingEmail}`} className="block text-[11px] tracking-[0.2em] text-bone/80 hover:text-crimson">
+                {site.bookingEmail}
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div aria-hidden className="pointer-events-none mt-16 flex justify-center select-none">
+        <span className="font-display text-[34vw] leading-[0.75] text-transparent [-webkit-text-stroke:1px_rgb(181_18_38/0.35)]">
+          DARIA
+        </span>
+      </div>
+
+      <div className="mx-auto mt-6 flex max-w-[1440px] items-center justify-between px-5 text-[10px] tracking-[0.3em] text-mute uppercase md:px-10">
+        <span>© {site.fullName}</span>
+        <span className="hidden sm:inline">Dubai · UAE</span>
+        <button type="button" onClick={() => scrollToId("top")} className="flex items-center gap-2 hover:text-bone" aria-label="Back to top">
+          Top <ArrowUp className="size-3.5" strokeWidth={1.5} />
+        </button>
+      </div>
+    </footer>
+  );
+}
