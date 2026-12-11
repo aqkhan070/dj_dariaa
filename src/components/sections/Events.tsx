@@ -104,6 +104,7 @@ export function Events() {
                       stop();
                       setVideo(true);
                     }}
+                    data-sound-stop
                     aria-label={`Play ${youtube.title} on YouTube`}
                     className="group absolute inset-0 block"
                   >

@@ -224,6 +224,7 @@ export function Hero() {
             <button
               type="button"
               onClick={toggle}
+              data-sound-toggle
               aria-pressed={on}
               className="flex items-center gap-2 border border-bone/15 px-3 py-2 text-[10px] tracking-[0.3em] text-bone/80 uppercase transition-colors hover:border-crimson hover:text-bone"
             >

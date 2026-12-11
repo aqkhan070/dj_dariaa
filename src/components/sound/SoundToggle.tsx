@@ -9,6 +9,7 @@ export function SoundToggle({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={toggle}
+      data-sound-toggle
       aria-pressed={on}
       aria-label={on ? "Turn sound off" : "Turn sound on"}
       className={`group inline-flex items-center gap-2.5 text-[11px] tracking-[0.28em] text-bone/80 uppercase transition-colors hover:text-bone ${className}`}

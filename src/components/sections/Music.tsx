@@ -120,6 +120,7 @@ export function Music() {
                       setMix(isActive ? null : m.key);
                     }}
                     aria-pressed={isActive}
+                    data-sound-stop
                     className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-4 border-b border-bone/10 py-3 text-left transition-colors hover:bg-char/70 md:grid-cols-[3rem_auto_1fr_auto_auto] md:gap-6"
                   >
                     <span className="hidden text-[10px] tracking-[0.3em] text-mute md:block">{String(i + 1).padStart(2, "0")}</span>
@@ -145,7 +146,7 @@ export function Music() {
         <div data-reveal className="mt-16 grid grid-cols-12 items-center gap-6 md:mt-24">
           <div className="col-span-12 md:col-span-4">
             <p className="text-[10px] tracking-[0.35em] text-mute uppercase">Ambient intro · synthesized live in your browser</p>
-            <button type="button" onClick={toggle} aria-pressed={on} className="group mt-4 inline-flex items-center gap-4 text-left">
+            <button type="button" onClick={toggle} data-sound-toggle aria-pressed={on} className="group mt-4 inline-flex items-center gap-4 text-left">
               <span className="grid size-14 place-items-center rounded-full border border-bone/20 transition-colors group-hover:border-crimson group-hover:bg-crimson">
                 {on ? <Pause className="size-5" strokeWidth={1.5} /> : <Play className="size-5 translate-x-px" strokeWidth={1.5} />}
               </span>
