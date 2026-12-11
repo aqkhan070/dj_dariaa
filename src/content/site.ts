@@ -154,7 +154,6 @@ export const site = {
     { src: "/media/daria-djanemag.jpg", alt: "DJ Darya — DJaneMag UAE × Live Nation UAE showcase", w: 1080, h: 1080, tag: "DJaneMag UAE × Live Nation" },
     { src: "/media/daria-live.jpg", alt: "DJ Darya live set", w: 1280, h: 720, tag: "Live set" },
     { src: "/media/darya-closeup.jpg", alt: "DJ Darya close-up", w: 600, h: 800, tag: "Live" },
-    { src: "/media/daria-portrait.jpg", alt: "DJ Darya portrait", w: 1400, h: 1400, tag: "Portrait" },
   ] as GalleryTile[],
 
   /**
