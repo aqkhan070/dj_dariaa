@@ -9,7 +9,6 @@ import { Connect } from "@/components/sections/Connect";
 import { Booking } from "@/components/sections/Booking";
 import { Footer } from "@/components/sections/Footer";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
-import { Ticker } from "@/components/ui/Ticker";
 import { BeatHeadphones } from "@/components/sound/BeatHeadphones";
 import { getCms } from "@/lib/cms/data";
 import { getInstagramPosts } from "@/lib/instagram";
@@ -36,7 +35,6 @@ export default async function Home() {
         <Music songs={items.filter((i) => i.kind === "song")} />
         <Events events={items.filter((i) => i.kind === "event")} />
         <Gallery items={items.filter((i) => i.kind !== "song")} igPosts={igPosts} />
-        <Ticker />
         <Connect settings={settings} />
         <Booking settings={settings} />
       </main>
