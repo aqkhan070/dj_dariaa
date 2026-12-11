@@ -7,6 +7,8 @@ import {
   CalendarDays,
   Check,
   Download,
+  Eye,
+  EyeOff,
   ExternalLink,
   ImageIcon,
   Inbox,
@@ -29,8 +31,26 @@ import {
   removeItem,
   saveSettings,
   setBookingStatus,
+  setHidden,
   type ActionState,
 } from "./actions";
+import { site } from "@/content/site";
+import { IgPhoto } from "@/components/ui/IgPhoto";
+
+/** Built-in site content per tab: Instagram links and bundled photos that live in the site code. */
+type Builtin = { key: string; kind: "instagram" | "image" | "video"; preview?: string; label: string };
+const BUILTIN: Partial<Record<ItemKind, Builtin[]>> = {
+  post: site.instagram.posts.map((u) => ({ key: u, kind: "instagram", label: u.replace(/^https:\/\/www\.instagram\.com/, "") })),
+  image: [
+    ...site.instagram.gallery.map((u) => ({ key: u, kind: "instagram" as const, label: u.replace(/^https:\/\/www\.instagram\.com/, "") })),
+    ...site.gallery.map((t) => ({
+      key: t.src,
+      kind: (t.kind === "video" ? "video" : "image") as Builtin["kind"],
+      preview: t.kind === "video" ? t.poster : t.src,
+      label: t.tag || t.alt,
+    })),
+  ],
+};
 
 type Tab = ItemKind | "bookings" | "settings";
 
@@ -55,13 +75,14 @@ type IgStatus = { connected: boolean; username: string | null; expiresAt: string
 type Props = {
   instagram: IgStatus;
   items: CmsItem[];
+  hidden: string[];
   settings: Settings;
   bookings: Booking[];
   uploadMode: "blob" | "presigned" | "local";
   readOnly: boolean;
 };
 
-export function AdminApp({ items, settings, bookings, uploadMode, readOnly, instagram }: Props) {
+export function AdminApp({ items, hidden, settings, bookings, uploadMode, readOnly, instagram }: Props) {
   const [tab, setTab] = useState<Tab>("bookings");
   const fresh = bookings.filter((b) => b.status === "new").length;
 
@@ -94,7 +115,11 @@ export function AdminApp({ items, settings, bookings, uploadMode, readOnly, inst
       <nav className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:px-0">
         {TABS.map((t) => {
           const count =
-            t.id === "bookings" ? bookings.length : t.id === "settings" ? null : items.filter((i) => i.kind === t.id).length;
+            t.id === "bookings"
+              ? bookings.length
+              : t.id === "settings"
+                ? null
+                : items.filter((i) => i.kind === t.id).length + (BUILTIN[t.id]?.filter((b) => !hidden.includes(b.key)).length ?? 0);
           return (
             <button
               key={t.id}
@@ -122,7 +147,10 @@ export function AdminApp({ items, settings, bookings, uploadMode, readOnly, inst
           </div>
         )}
         {tab !== "bookings" && tab !== "settings" && (
-          <ContentTab key={tab} kind={tab} items={items.filter((i) => i.kind === tab)} uploadMode={uploadMode} />
+          <>
+            <ContentTab key={tab} kind={tab} items={items.filter((i) => i.kind === tab)} uploadMode={uploadMode} />
+            {BUILTIN[tab] && <BuiltinList key={`b-${tab}`} list={BUILTIN[tab]} hidden={hidden} />}
+          </>
         )}
       </div>
     </div>
@@ -326,7 +354,7 @@ function ContentTab({ kind, items, uploadMode }: { kind: ItemKind; items: CmsIte
 
       <div>
         <p className="mb-4 text-[10px] tracking-[0.35em] text-mute uppercase">
-          Added from admin · {items.length} <span className="text-mute/60">— built-in site content always stays</span>
+          Added from admin · {items.length}
         </p>
         {items.length === 0 ? (
           <p className="border border-dashed border-bone/15 p-10 text-center text-sm text-mute">Nothing added yet.</p>
@@ -339,6 +367,106 @@ function ContentTab({ kind, items, uploadMode }: { kind: ItemKind; items: CmsIte
         )}
       </div>
     </div>
+  );
+}
+
+const STEP = 24;
+
+/** Built-in content with live previews and a Hide / Show switch. */
+function BuiltinList({ list, hidden }: { list: Builtin[]; hidden: string[] }) {
+  const [shown, setShown] = useState(STEP);
+  const [filter, setFilter] = useState<"all" | "live" | "hidden">("all");
+  const rows = list.filter((b) => filter === "all" || (filter === "hidden") === hidden.includes(b.key));
+  const live = list.filter((b) => !hidden.includes(b.key)).length;
+  return (
+    <section className="mt-14 border-t border-bone/10 pt-8">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="font-display text-3xl leading-none">On the site</h2>
+          <p className="mt-2 text-sm text-mute">
+            {live} live · {list.length - live} hidden — built-in content and the Instagram links. Hide anything you don’t want shown.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {(["all", "live", "hidden"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => {
+                setFilter(f);
+                setShown(STEP);
+              }}
+              className={`rounded-full border px-4 py-2 text-[10px] tracking-[0.28em] uppercase ${filter === f ? "border-crimson bg-crimson" : "border-bone/15 text-bone/75 hover:border-bone/40"}`}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+      {rows.length === 0 ? (
+        <p className="border border-dashed border-bone/15 p-10 text-center text-sm text-mute">Nothing here.</p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+          {rows.slice(0, shown).map((b) => (
+            <BuiltinCard key={b.key} item={b} off={hidden.includes(b.key)} />
+          ))}
+        </ul>
+      )}
+      {shown < rows.length && (
+        <div className="mt-6 flex justify-center">
+          <button type="button" onClick={() => setShown((n) => n + STEP)} className="rounded-full border border-bone/20 px-6 py-3 text-[10px] tracking-[0.3em] uppercase hover:border-crimson">
+            Show more ({rows.length - shown})
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BuiltinCard({ item, off }: { item: Builtin; off: boolean }) {
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState("");
+  return (
+    <li className={`overflow-hidden border bg-char/40 transition-opacity ${off ? "border-bone/5 opacity-45" : "border-bone/10"}`}>
+      <div className="relative bg-char">
+        {item.kind === "instagram" ? (
+          <IgPhoto url={item.key} alt={item.label} />
+        ) : item.preview ? (
+          <div className="relative aspect-[4/5]">
+            <Image src={item.preview} alt="" fill sizes="300px" className="object-cover" />
+            {item.kind === "video" && <span className="absolute top-2 left-2 bg-ink/70 px-2 py-1 text-[9px] tracking-[0.25em] uppercase">Video</span>}
+          </div>
+        ) : (
+          <div className="grid aspect-[4/5] place-items-center text-[10px] tracking-[0.3em] text-mute uppercase">{item.kind}</div>
+        )}
+        {off && <span className="absolute inset-x-0 top-0 bg-ink/80 py-1.5 text-center text-[9px] tracking-[0.3em] text-crimson uppercase">Hidden</span>}
+      </div>
+      <div className="flex items-center justify-between gap-2 p-3">
+        {item.kind === "instagram" ? (
+          <a href={item.key} target="_blank" rel="noreferrer" className="truncate text-xs text-bone/70 hover:underline">
+            {item.label}
+          </a>
+        ) : (
+          <span className="truncate text-xs text-bone/70">{item.label}</span>
+        )}
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              setErr("");
+              const r = await setHidden(item.key, !off);
+              if (r.error) setErr(r.error);
+            })
+          }
+          className={`inline-flex shrink-0 items-center gap-1.5 text-[10px] tracking-[0.25em] uppercase ${off ? "text-bone hover:text-crimson" : "text-crimson hover:text-bone"}`}
+        >
+          {pending ? <Loader2 className="size-3.5 animate-spin" /> : off ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+          {off ? "Show" : "Hide"}
+        </button>
+      </div>
+      {err && <p className="px-3 pb-3 text-xs text-crimson">{err}</p>}
+    </li>
   );
 }
 

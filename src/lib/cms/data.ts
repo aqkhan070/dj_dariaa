@@ -19,6 +19,7 @@ export async function readCmsFresh(): Promise<CmsData> {
   return {
     items: Array.isArray(data.items) ? data.items : [],
     settings: { ...defaultSettings, ...(data.settings ?? {}) },
+    hidden: Array.isArray(data.hidden) ? data.hidden.filter((k): k is string => typeof k === "string") : [],
   };
 }
 

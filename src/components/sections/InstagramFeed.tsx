@@ -9,10 +9,10 @@ import { IgTile, igPermalink } from "../ui/IgPhoto";
 const STEP = 8;
 
 /** Instagram profile strip + her posts (photo-only official embeds). */
-export function InstagramFeed({ posts = [] }: { posts?: (string | undefined)[] }) {
+export function InstagramFeed({ posts = [], hidden = [] }: { posts?: (string | undefined)[]; hidden?: string[] }) {
   const ig = socials.find((s) => s.id === "instagram")!;
   const [shown, setShown] = useState(STEP);
-  const all = [...posts, ...site.instagram.posts]
+  const all = [...posts, ...site.instagram.posts.filter((u) => !hidden.includes(u))]
     .map((u) => igPermalink(u))
     .filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
 

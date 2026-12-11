@@ -29,7 +29,8 @@ export type Settings = {
   whatsapp: string;
 };
 
-export type CmsData = { items: CmsItem[]; settings: Settings };
+/** `hidden`: keys of built-in site content (Instagram links, bundled photos) switched off from admin. */
+export type CmsData = { items: CmsItem[]; settings: Settings; hidden: string[] };
 
 export type BookingStatus = "new" | "confirmed" | "declined" | "done";
 

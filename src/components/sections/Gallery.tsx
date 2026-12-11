@@ -89,7 +89,7 @@ function fromInstagram(posts: IgPost[]): GalleryTile[] {
   }));
 }
 
-export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPosts?: IgPost[] }) {
+export function Gallery({ items = [], igPosts = [], hidden = [] }: { items?: CmsItem[]; igPosts?: IgPost[]; hidden?: string[] }) {
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
   const [filter, setFilter] = useState<Filter>("all");
@@ -99,10 +99,10 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
     () => [
       ...fromCms(items),
       ...fromInstagram(igPosts),
-      ...site.instagram.gallery.map((u) => ({ src: u, embed: u, href: u, kind: "image" as const, alt: "Instagram post by @dj.daria.dxb", w: 1080, h: 1350, tag: "Instagram" })),
-      ...site.gallery,
+      ...site.instagram.gallery.filter((u) => !hidden.includes(u)).map((u) => ({ src: u, embed: u, href: u, kind: "image" as const, alt: "Instagram post by @dj.daria.dxb", w: 1080, h: 1350, tag: "Instagram" })),
+      ...site.gallery.filter((t) => !hidden.includes(t.src)),
     ],
-    [items, igPosts],
+    [items, igPosts, hidden],
   );
   const tiles = useMemo(() => all.filter((t) => filter === "all" || (t.kind ?? "image") === filter), [all, filter]);
   const nav = useMemo(() => tiles.filter((t) => !t.embed), [tiles]);
@@ -210,7 +210,7 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
 
       <Moments />
 
-      <InstagramFeed posts={items.filter((i) => i.kind === "post" && !i.thumbnail && !i.media).map((i) => i.link)} />
+      <InstagramFeed hidden={hidden} posts={items.filter((i) => i.kind === "post" && !i.thumbnail && !i.media).map((i) => i.link)} />
 
       <AnimatePresence>
         {current && (

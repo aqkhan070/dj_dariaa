@@ -22,6 +22,7 @@ async function Dashboard() {
   return (
     <AdminApp
       items={cms.items}
+      hidden={cms.hidden}
       settings={cms.settings}
       bookings={bookings}
       uploadMode={blobHasRwToken() ? "blob" : blob ? "presigned" : "local"}

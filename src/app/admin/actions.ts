@@ -100,6 +100,25 @@ export async function removeItem(id: string): Promise<ActionState> {
   return { ok: true };
 }
 
+/** Hide or show a piece of built-in site content (keyed by its link / file path). */
+export async function setHidden(key: string, hide: boolean): Promise<ActionState> {
+  await guard();
+  const k = key.trim().slice(0, 300);
+  if (!k) return { error: "Missing item." };
+  try {
+    const data = await readCmsFresh();
+    const set = new Set(data.hidden);
+    if (hide) set.add(k);
+    else set.delete(k);
+    data.hidden = [...set];
+    await writeJson("content.json", data);
+  } catch (e) {
+    return fail(e);
+  }
+  updateTag(CMS_TAG);
+  return { ok: true };
+}
+
 export async function saveSettings(_: ActionState, fd: FormData): Promise<ActionState> {
   await guard();
   const email = str(fd, "bookingEmail", 200);
