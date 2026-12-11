@@ -11,12 +11,10 @@ import { SectionHeading } from "../ui/SectionHeading";
 import { Media } from "../ui/Media";
 
 const shapes = [
-  "w-[78vw] md:w-[46vw] aspect-[16/10]",
-  "w-[60vw] md:w-[24vw] aspect-[3/4] md:self-end",
-  "w-[78vw] md:w-[28vw] aspect-[4/5]",
-  "w-[70vw] md:w-[28vw] aspect-square md:self-start md:mt-24",
-  "w-[60vw] md:w-[24vw] aspect-[3/4] md:self-end",
-  "w-[78vw] md:w-[42vw] aspect-[16/10]",
+  "w-[72vw] md:w-[30vw] aspect-[4/5]",
+  "w-[64vw] md:w-[26vw] aspect-square md:self-end",
+  "w-[84vw] md:w-[46vw] aspect-[16/10] md:self-start md:mt-16",
+  "w-[64vw] md:w-[26vw] aspect-[3/4] md:self-end",
 ];
 
 export function Gallery() {

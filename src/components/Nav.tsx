@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import { nav, site } from "@/content/site";
+import { nav, socials } from "@/content/site";
 import { useIntroDone } from "@/lib/intro";
 import { scrollToId } from "./SmoothScroll";
 import { SoundToggle } from "./sound/SoundToggle";
 import { useSound } from "./sound/SoundProvider";
-import { InstagramIcon } from "./ui/InstagramIcon";
+import { SocialIcon } from "./ui/SocialIcon";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -177,14 +177,15 @@ export function Nav() {
             </ul>
             <div className="relative flex items-center justify-between border-t border-bone/10 pt-6">
               <SoundToggle />
-              <a
-                href={site.links.instagram}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-2 text-[11px] tracking-[0.28em] text-bone/80 uppercase"
-              >
-                <InstagramIcon /> Instagram
-              </a>
+              <ul className="flex items-center gap-4">
+                {socials.map((so) => (
+                  <li key={so.id}>
+                    <a href={so.url} target="_blank" rel="noreferrer" aria-label={so.label} className="text-bone/70 hover:text-crimson">
+                      <SocialIcon id={so.id} className="size-[18px]" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </motion.div>
         )}

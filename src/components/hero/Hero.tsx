@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
+import Image from "next/image";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useIntroDone } from "@/lib/intro";
 import { site } from "@/content/site";
@@ -93,11 +94,25 @@ export function Hero() {
     >
       {/* ---------- Atmosphere ---------- */}
       <div data-bg className="absolute inset-0 -top-[8%] h-[116%]">
+        {site.hero.image && !site.hero.video && (
+          <>
+            <Image
+              src={site.hero.image}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-[50%_35%] opacity-40 grayscale contrast-125"
+            />
+            {/* Crimson grade over the monochrome still */}
+            <div className="absolute inset-0 bg-wine/40 mix-blend-color" />
+          </>
+        )}
         {site.hero.video && (
           <video
             className="absolute inset-0 h-full w-full object-cover opacity-45 mix-blend-luminosity"
             src={site.hero.video}
-            poster={site.hero.poster ?? undefined}
+            poster={site.hero.image ?? undefined}
             autoPlay
             muted
             loop

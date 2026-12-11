@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUp, Headphones } from "lucide-react";
-import { nav, site } from "@/content/site";
+import { ArrowUp } from "lucide-react";
+import { nav, site, socials } from "@/content/site";
 import { scrollToId } from "../SmoothScroll";
-import { InstagramIcon } from "../ui/InstagramIcon";
+import { SocialIcon } from "../ui/SocialIcon";
 
 export function Footer() {
   return (
@@ -36,12 +36,17 @@ export function Footer() {
             </ul>
           </nav>
           <div className="col-span-6 space-y-3 md:col-span-3">
-            <a href={site.links.instagram} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone/80 uppercase hover:text-crimson">
-              <InstagramIcon /> Instagram
-            </a>
-            <a href={site.links.soundcloud} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone/80 uppercase hover:text-crimson">
-              <Headphones className="size-4" strokeWidth={1.5} /> SoundCloud
-            </a>
+            {socials.map((so) => (
+              <a
+                key={so.id}
+                href={so.url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-3 text-[11px] tracking-[0.3em] text-bone/80 uppercase hover:text-crimson"
+              >
+                <SocialIcon id={so.id} /> {so.label}
+              </a>
+            ))}
             {site.bookingEmail && (
               <a href={`mailto:${site.bookingEmail}`} className="block text-[11px] tracking-[0.2em] text-bone/80 hover:text-crimson">
                 {site.bookingEmail}

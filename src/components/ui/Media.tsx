@@ -39,6 +39,7 @@ export function Media({ slot, sizes, className = "", priority, index }: Props) {
         sizes={sizes}
         priority={priority}
         className={`object-cover ${className}`}
+        style={slot.position ? { objectPosition: slot.position } : undefined}
       />
     );
   }

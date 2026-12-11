@@ -1,31 +1,38 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { Play, Pause, ArrowUpRight, Headphones } from "lucide-react";
-import { site } from "@/content/site";
+import { Play, Pause, ArrowUpRight, X } from "lucide-react";
+import { site, socials } from "@/content/site";
 import { useReveal } from "@/lib/useReveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Visualizer } from "../sound/Visualizer";
 import { useSound } from "../sound/SoundProvider";
-import { InstagramIcon } from "../ui/InstagramIcon";
+import { SocialIcon } from "../ui/SocialIcon";
 
 export function Music() {
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
-  const { on, toggle, stop, blip } = useSound();
-  const [player, setPlayer] = useState(false);
-  const { featured, genres } = site.music;
+  const { on, toggle, stop } = useSound();
+  const [mix, setMix] = useState<string | null>(null);
+  const { featured, genres, mixes } = site.music;
 
-  const embed = `https://w.soundcloud.com/player/?url=${encodeURIComponent(
-    featured.url,
-  )}&color=%23b51226&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false`;
+  // Official SoundCloud embed (track id form + encrypted-media permission).
+  const scSrc = `https://w.soundcloud.com/player/?url=${encodeURIComponent(
+    `https://api.soundcloud.com/tracks/${featured.trackId}`,
+  )}&color=%23b51226&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false`;
 
-  const loadPlayer = () => {
-    stop(); // never layer the ambient bed over the real mix
-    blip(990);
-    setPlayer(true);
-  };
+  // When the visitor interacts with any embedded player, fade the ambient bed out.
+  useEffect(() => {
+    const onBlur = () => {
+      if (document.activeElement?.tagName === "IFRAME") stop();
+    };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [stop]);
+
+  const active = mixes.find((m) => m.key === mix);
 
   return (
     <section ref={ref} id="music" aria-labelledby="music-h" className="relative overflow-hidden bg-char/40 py-28 md:py-44">
@@ -42,12 +49,12 @@ export function Music() {
           />
           <div className="col-span-12 lg:col-span-4 lg:col-start-9">
             <p data-reveal className="text-[15px] leading-relaxed text-mute">
-              Techno in the blood, open format in practice. Start with the featured mix below, or turn on the
-              ambient intro and watch the room breathe.
+              Driving basslines, hypnotic rhythms and powerful grooves — with Techno Bounce as one of her absolute
+              favourite sounds.
             </p>
             <ul data-reveal className="mt-8 flex flex-wrap gap-2">
               {genres.map((g) => (
-                <li key={g} className="border border-bone/15 px-4 py-2 text-[10px] tracking-[0.3em] text-bone/85 uppercase">
+                <li key={g} className="border border-bone/15 px-3.5 py-2 text-[10px] tracking-[0.28em] text-bone/85 uppercase">
                   {g}
                 </li>
               ))}
@@ -56,78 +63,89 @@ export function Music() {
         </div>
 
         {/* Featured mix */}
-        <div data-reveal className="mt-20 grid grid-cols-12 gap-6 border-t border-bone/10 pt-10 md:mt-28">
-          <div className="col-span-12 flex items-center gap-6 md:col-span-5">
-            <div
-              aria-hidden
-              className={`relative aspect-square w-28 shrink-0 rounded-full bg-[conic-gradient(from_0deg,#111,#1f1f1f,#0d0d0d,#1f1f1f,#111)] shadow-[0_0_60px_-10px_rgb(181_18_38/0.5)] md:w-40 ${
-                player || on ? "animate-[spin_4s_linear_infinite] motion-reduce:animate-none" : ""
-              }`}
-            >
-              <div className="absolute inset-[6%] rounded-full bg-[repeating-radial-gradient(circle,transparent_0_3px,rgb(255_255_255/0.035)_3px_4px)]" />
-              <div className="absolute inset-[34%] rounded-full bg-crimson" />
-              <div className="absolute inset-[47%] rounded-full bg-ink" />
-            </div>
+        <div data-reveal className="mt-20 grid grid-cols-12 gap-6 border-t border-bone/10 pt-10 md:mt-28 md:gap-10">
+          <div className="group relative col-span-12 aspect-square overflow-hidden bg-char sm:col-span-5 lg:col-span-4">
+            <Image
+              src={featured.artwork}
+              alt={`${featured.title} — cover`}
+              fill
+              sizes="(min-width:1024px) 30vw, (min-width:640px) 40vw, 100vw"
+              className="object-cover transition-transform duration-[1.6s] ease-(--ease-out-expo) group-hover:scale-105"
+            />
+          </div>
+          <div className="col-span-12 flex flex-col justify-between gap-8 sm:col-span-7 lg:col-span-8">
             <div>
-              <p className="text-[10px] tracking-[0.35em] text-crimson uppercase">Featured mix</p>
-              <h3 className="mt-2 font-display text-4xl leading-[0.95] text-bone md:text-5xl">{featured.title}</h3>
-              <p className="mt-2 text-xs tracking-[0.2em] text-mute uppercase">{featured.artist} · SoundCloud</p>
+              <p className="text-[10px] tracking-[0.35em] text-crimson uppercase">Featured mix · SoundCloud</p>
+              <h3 className="mt-3 font-display text-5xl leading-[0.92] text-bone md:text-7xl">{featured.title}</h3>
+              <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-mute">{featured.blurb}</p>
+            </div>
+            <div className="overflow-hidden border border-bone/10 bg-ink">
+              <iframe
+                title={`${featured.title} — SoundCloud player`}
+                src={scSrc}
+                width="100%"
+                height="166"
+                allow="autoplay; encrypted-media"
+                loading="lazy"
+                className="block"
+              />
             </div>
           </div>
+        </div>
 
-          <div className="col-span-12 md:col-span-7">
-            <AnimatePresence mode="wait">
-              {player ? (
-                <motion.div
-                  key="player"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6 }}
-                  className="overflow-hidden border border-bone/10 bg-ink"
-                >
-                  <iframe
-                    title={`${featured.title} — SoundCloud player`}
-                    src={embed}
-                    width="100%"
-                    height="166"
-                    allow="autoplay"
-                    loading="lazy"
-                    className="block"
-                  />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="cta"
-                  exit={{ opacity: 0, y: -8 }}
-                  className="flex h-full flex-col justify-between gap-6 border border-bone/10 bg-ink/60 p-6 md:p-8"
-                >
-                  <Visualizer variant="line" bars={90} idle={0.5} className="h-14 w-full" />
-                  <div className="flex flex-wrap items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={loadPlayer}
-                      className="group inline-flex items-center gap-3 bg-crimson px-6 py-3.5 text-[11px] tracking-[0.3em] text-bone uppercase transition-colors hover:bg-wine"
-                    >
-                      <Play className="size-4 fill-current" strokeWidth={0} /> Play featured mix
-                    </button>
-                    <p className="text-[11px] text-mute">Loads the SoundCloud player.</p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+        {/* Mixcloud archive */}
+        <div className="mt-20 md:mt-28">
+          <div data-reveal className="mb-6 flex items-end justify-between">
+            <p className="text-[10px] tracking-[0.35em] text-mute uppercase">
+              Mix archive <span className="text-crimson">/</span> Mixcloud
+            </p>
+            <a
+              href={site.links.mixcloud}
+              target="_blank"
+              rel="noreferrer"
+              className="group flex items-center gap-2 text-[10px] tracking-[0.3em] text-bone/80 uppercase hover:text-bone"
+            >
+              All mixes <ArrowUpRight className="size-3.5 transition-transform group-hover:rotate-45" strokeWidth={1.5} />
+            </a>
           </div>
+          <ul className="border-t border-bone/10">
+            {mixes.map((m, i) => {
+              const isActive = m.key === mix;
+              return (
+                <li key={m.key} data-reveal data-delay={i * 0.04}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stop();
+                      setMix(isActive ? null : m.key);
+                    }}
+                    aria-pressed={isActive}
+                    className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-4 border-b border-bone/10 py-3 text-left transition-colors hover:bg-char/70 md:grid-cols-[3rem_auto_1fr_auto_auto] md:gap-6"
+                  >
+                    <span className="hidden text-[10px] tracking-[0.3em] text-mute md:block">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="relative size-14 overflow-hidden bg-char md:size-16">
+                      <Image src={m.cover} alt="" fill sizes="64px" className="object-cover transition-transform duration-700 group-hover:scale-110" />
+                      <span className={`absolute inset-0 grid place-items-center bg-ink/60 transition-opacity ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+                        {isActive ? <Pause className="size-4 text-bone" /> : <Play className="size-4 fill-bone text-bone" />}
+                      </span>
+                    </span>
+                    <span className={`font-display text-2xl leading-none tracking-wide transition-colors md:text-4xl ${isActive ? "text-crimson" : "text-bone group-hover:text-crimson"}`}>
+                      {m.title}
+                    </span>
+                    <span className="hidden text-[10px] tracking-[0.3em] text-mute uppercase md:block">{m.date.replace("-", " · ")}</span>
+                    <ArrowUpRight className="size-5 text-bone/40 transition-transform duration-500 group-hover:rotate-45 group-hover:text-bone" strokeWidth={1.25} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
         {/* Ambient experience */}
         <div data-reveal className="mt-16 grid grid-cols-12 items-center gap-6 md:mt-24">
           <div className="col-span-12 md:col-span-4">
             <p className="text-[10px] tracking-[0.35em] text-mute uppercase">Ambient intro · synthesized live in your browser</p>
-            <button
-              type="button"
-              onClick={toggle}
-              aria-pressed={on}
-              className="group mt-4 inline-flex items-center gap-4 text-left"
-            >
+            <button type="button" onClick={toggle} aria-pressed={on} className="group mt-4 inline-flex items-center gap-4 text-left">
               <span className="grid size-14 place-items-center rounded-full border border-bone/20 transition-colors group-hover:border-crimson group-hover:bg-crimson">
                 {on ? <Pause className="size-5" strokeWidth={1.5} /> : <Play className="size-5 translate-x-px" strokeWidth={1.5} />}
               </span>
@@ -139,33 +157,60 @@ export function Music() {
           </div>
         </div>
 
-        {/* Listening links */}
-        <div className="mt-20 grid gap-px overflow-hidden border border-bone/10 bg-bone/10 sm:grid-cols-2">
-          {[
-            { label: "SoundCloud", sub: "Mixes & sets", href: site.links.soundcloud, icon: <Headphones className="size-5" strokeWidth={1.25} /> },
-            { label: "Instagram", sub: site.handle, href: site.links.instagram, icon: <InstagramIcon className="size-5" /> },
-          ].map((l) => (
+        {/* Platforms */}
+        <div className="mt-20 grid grid-cols-2 gap-px overflow-hidden border border-bone/10 bg-bone/10 lg:grid-cols-3">
+          {socials.map((s) => (
             <a
-              key={l.label}
-              href={l.href}
+              key={s.id}
+              href={s.url}
               target="_blank"
               rel="noreferrer"
               data-reveal
-              className="group relative flex items-center justify-between overflow-hidden bg-ink p-6 md:p-8"
+              className="group relative flex items-center justify-between overflow-hidden bg-ink p-5 md:p-8"
             >
               <span className="absolute inset-0 origin-bottom scale-y-0 bg-wine transition-transform duration-700 ease-(--ease-out-expo) group-hover:scale-y-100" />
-              <span className="relative flex items-center gap-4">
-                <span className="text-crimson transition-colors group-hover:text-bone">{l.icon}</span>
-                <span>
-                  <span className="block font-display text-3xl tracking-wide text-bone">{l.label}</span>
-                  <span className="text-[10px] tracking-[0.3em] text-mute uppercase group-hover:text-bone/80">{l.sub}</span>
+              <span className="relative flex min-w-0 items-center gap-3 md:gap-4">
+                <span className="text-crimson transition-colors group-hover:text-bone">
+                  <SocialIcon id={s.id} className="size-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-display text-2xl tracking-wide text-bone md:text-3xl">{s.label}</span>
+                  <span className="block truncate text-[10px] tracking-[0.25em] text-mute uppercase group-hover:text-bone/80">{s.handle}</span>
                 </span>
               </span>
-              <ArrowUpRight className="relative size-6 text-bone/60 transition-transform duration-500 group-hover:rotate-45 group-hover:text-bone" strokeWidth={1.25} />
+              <ArrowUpRight className="relative hidden size-6 shrink-0 text-bone/60 transition-transform duration-500 group-hover:rotate-45 group-hover:text-bone sm:block" strokeWidth={1.25} />
             </a>
           ))}
         </div>
       </div>
+
+      {/* Sticky Mixcloud mini-player */}
+      <AnimatePresence>
+        {active && (
+          <motion.div
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-crimson/40 bg-ink/95 backdrop-blur"
+          >
+            <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-3 py-2 md:px-10">
+              <iframe
+                key={active.key}
+                title={`${active.title} — Mixcloud player`}
+                src={`https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&autoplay=1&feed=${encodeURIComponent(active.key)}`}
+                width="100%"
+                height="60"
+                allow="autoplay; encrypted-media"
+                className="block flex-1"
+              />
+              <button type="button" onClick={() => setMix(null)} aria-label="Close player" className="p-2 text-bone/70 hover:text-crimson">
+                <X className="size-5" strokeWidth={1.5} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

@@ -38,7 +38,10 @@ export function About() {
             <div className="relative">
               <div data-reveal-img className="relative aspect-[4/5] overflow-hidden bg-char">
                 <div className="absolute inset-0">
-                  <Media slot={about.portrait} sizes="(min-width:1024px) 40vw, 90vw" />
+                  <Media slot={about.portrait} sizes="(min-width:1024px) 40vw, 90vw" className="saturate-[0.8] contrast-[1.08]" />
+                  {/* Dark grade so the studio backdrop sits in the palette */}
+                  <div aria-hidden className="absolute inset-0 bg-wine/25 mix-blend-multiply" />
+                  <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-ink/30" />
                 </div>
               </div>
               <div aria-hidden className="absolute -bottom-3 -left-3 h-24 w-24 border-b border-l border-crimson/70 md:-bottom-4 md:-left-4" />
@@ -86,7 +89,7 @@ export function About() {
         <div className="marquee flex w-max gap-10 font-display text-5xl tracking-wide whitespace-nowrap md:text-7xl">
           {Array.from({ length: 2 }).map((_, k) => (
             <div key={k} className="flex gap-10">
-              {["Techno at heart", "Open format", "Dubai", "Resident DJ", "After dark"].map((w, i) => (
+              {["Afro House", "Melodic House", "Indie Dance", "Tech House", "Techno Bounce", "Open Format"].map((w, i) => (
                 <span key={i} className="flex items-center gap-10">
                   <span className={i % 2 ? "text-outline" : "text-bone"}>{w}</span>
                   <span className="text-crimson">✦</span>
