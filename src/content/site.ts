@@ -184,6 +184,17 @@ export const site = {
     "https://www.instagram.com/p/DfSkUDPtFbo/",
     "https://www.instagram.com/p/De-K0ixtZRv/",
     "https://www.instagram.com/p/De2KyJXRoq0/",
+    "https://www.instagram.com/p/DaWhRK6s9dF/",
+    "https://www.instagram.com/p/DadjvYjh1vs/",
+    "https://www.instagram.com/p/DZPhl3YNTVf/",
+    "https://www.instagram.com/p/DZS1-QKBUox/",
+    "https://www.instagram.com/p/DZK1lOAtlwh/",
+    "https://www.instagram.com/p/DZBz1x0s7WF/",
+    "https://www.instagram.com/p/DYr95jON9tw/",
+    "https://www.instagram.com/p/DYh6TuitHoP/",
+    "https://www.instagram.com/p/DYP84TCNfJC/",
+    "https://www.instagram.com/p/DYP4dR3NrkR/",
+    "https://www.instagram.com/p/C2ZNFEetki0/",
     ],
     /** Shown inside the gallery grid. */
     gallery: [
@@ -194,6 +205,9 @@ export const site = {
     "https://www.instagram.com/p/DfP13T0DbJK/",
     "https://www.instagram.com/p/DdjzagzjXof/",
     "https://www.instagram.com/p/DfI4N8ljEB7/",
+    "https://www.instagram.com/p/DezjBoJjR4m/",
+    "https://www.instagram.com/p/DbS9vu9E3Al/",
+    "https://www.instagram.com/p/DZvBzHajdNc/",
     ],
   },
 };
