@@ -15,8 +15,21 @@ export function About() {
   return (
     <section ref={ref} id="about" aria-labelledby="about-h" className="relative overflow-hidden bg-ink py-28 md:py-44">
       {/* Big background word */}
-      <div aria-hidden data-parallax="12" className="pointer-events-none absolute top-24 -right-[6vw] select-none">
+      <div aria-hidden data-parallax="12" className="pointer-events-none absolute top-[calc(42svh+14rem)] -right-[6vw] select-none">
         <span className="text-outline font-display text-[34vw] leading-none md:text-[24vw]">DXB</span>
+      </div>
+
+      {/* Landing spot for the hero title (same type, same size) — it travels here on scroll. */}
+      <div aria-hidden className="relative mb-20 px-5 md:mb-28 md:px-10">
+        <p data-hero-land className="flex justify-center font-display leading-[0.78] tracking-[-0.005em] select-none">
+          <span className="flex text-[min(48vw,42svh)] md:text-[clamp(6rem,min(37vw,46svh),34rem)]">
+            {site.name.split("").map((c, i) => (
+              <span key={i} className="inline-block overflow-hidden pb-[0.04em]">
+                <span className={`inline-block ${i === 1 ? "text-crimson" : "text-bone"}`}>{c}</span>
+              </span>
+            ))}
+          </span>
+        </p>
       </div>
 
       <div className="relative mx-auto grid max-w-[1440px] grid-cols-12 gap-x-6 gap-y-16 px-5 md:px-10">

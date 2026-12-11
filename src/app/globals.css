@@ -210,3 +210,51 @@ html.lenis body {
   .vinyl { animation: none; }
 }
 
+
+/* ---- Footer equalizer (inside DARYA) ---- */
+.eq-bar {
+  transform-origin: 50% 100%;
+  transform: scaleY(var(--hi));
+  animation: eq 0.8s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes eq {
+  from { transform: scaleY(var(--lo)); }
+  to { transform: scaleY(var(--hi)); }
+}
+
+/* ---- Social hub ---- */
+.hub-ring {
+  animation: hub-spin 28s linear infinite;
+}
+.hub-pulse {
+  animation: hub-pulse 2.6s ease-out infinite;
+}
+@keyframes hub-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes hub-pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eq-bar { animation: none; transform: scaleY(calc((var(--lo) + var(--hi)) / 2)); }
+  .hub-ring, .hub-pulse { animation: none; }
+}
+
+/* ---- Booking panel: slow rotating light along the border ---- */
+@property --bp-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.booking-panel {
+  background: conic-gradient(from var(--bp-angle), rgb(181 18 38 / 0.7), rgb(255 255 255 / 0.08) 25%, rgb(255 255 255 / 0.04) 50%, rgb(181 18 38 / 0.45) 75%, rgb(181 18 38 / 0.7));
+  animation: bp-spin 9s linear infinite;
+}
+@keyframes bp-spin {
+  to { --bp-angle: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking-panel { animation: none; }
+}

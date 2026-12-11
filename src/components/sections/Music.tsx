@@ -1,18 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { Play, Pause, ArrowUpRight, X } from "lucide-react";
 import { site } from "@/content/site";
 import type { CmsItem } from "@/lib/cms/types";
 import { useReveal } from "@/lib/useReveal";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Visualizer } from "../sound/Visualizer";
 import { useSound } from "../sound/SoundProvider";
 
 type Player = { kind: "mixcloud" | "soundcloud" | "youtube" | "audio"; src: string };
 type Track = { key: string; title: string; date: string; cover: string | null; player: Player | null; link?: string };
+
+const RM = "(prefers-reduced-motion: reduce)";
+const subscribeMotion = (cb: () => void) => {
+  const m = window.matchMedia(RM);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+/** True once on the client and motion is allowed (false on the server → plain list in SSR HTML). */
+const useMotionOk = () =>
+  useSyncExternalStore(subscribeMotion, () => !window.matchMedia(RM).matches, () => false);
 
 function playerFor(link?: string, audio?: string): Player | null {
   if (audio) return { kind: "audio", src: audio };
@@ -76,8 +87,53 @@ export function Music({ songs = [] }: { songs?: CmsItem[] }) {
   ];
   const active = tracks.find((m) => m.key === mix);
 
+  // Playlist window: 3 tracks visible; scrolling slides the next ones in.
+  const VISIBLE = 3;
+  const rail = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const stRef = useRef<ScrollTrigger | null>(null);
+  const extra = Math.max(0, tracks.length - VISIBLE);
+  const windowed = useMotionOk() && extra > 0;
+
+  useEffect(() => {
+    const r = rail.current;
+    const ul = list.current;
+    if (!windowed || !r || !ul) return;
+    const win = ul.parentElement!;
+    const top = () => parseFloat(getComputedStyle(win).top) || 0;
+    const row = () => (ul.firstElementChild as HTMLElement | null)?.offsetHeight ?? 80;
+    const ctx = gsap.context(() => {
+      const tw = gsap.to(ul, {
+        y: () => -extra * row(),
+        ease: "none",
+        scrollTrigger: {
+          trigger: r,
+          start: () => `top ${top()}px`,
+          end: () => `bottom ${top() + win.offsetHeight}px`,
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
+      });
+      stRef.current = tw.scrollTrigger ?? null;
+    }, r);
+    ScrollTrigger.refresh();
+    return () => {
+      ctx.revert();
+      stRef.current = null;
+    };
+  }, [windowed, extra]);
+
+  // Keyboard users: bring a focused track into the window by scrolling the page.
+  const focusRow = (i: number) => {
+    const st = stRef.current;
+    if (!st || !list.current) return;
+    list.current.parentElement!.scrollTop = 0;
+    const p = Math.min(1, Math.max(0, (i - 1) / extra));
+    window.scrollTo({ top: st.start + (st.end - st.start) * p });
+  };
+
   return (
-    <section ref={ref} id="music" aria-labelledby="music-h" className="relative overflow-hidden bg-char/40 py-28 md:py-44">
+    <section ref={ref} id="music" aria-labelledby="music-h" className="relative overflow-x-clip bg-char/40 py-28 md:py-44">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_85%_20%,rgb(112_13_27/0.35),transparent_70%)]" />
 
       <div className="relative mx-auto max-w-[1440px] px-5 md:px-10">
@@ -150,12 +206,26 @@ export function Music({ songs = [] }: { songs?: CmsItem[] }) {
               All mixes <ArrowUpRight className="size-3.5 transition-transform group-hover:rotate-45" strokeWidth={1.5} />
             </a>
           </div>
-          <ul className="border-t border-bone/10">
+          <div
+            ref={rail}
+            className="relative [--row:5.25rem] md:[--row:6rem]"
+            style={windowed ? { height: `calc(var(--row) * ${VISIBLE + 0.4} + ${extra} * var(--row) * 0.85)` } : undefined}
+          >
+          <div
+            data-reveal
+            className={
+              windowed
+                ? "sticky top-[max(6rem,calc(50svh-var(--row)*1.7))] h-[calc(var(--row)*3.4)] overflow-hidden border-t border-bone/10 [mask-image:linear-gradient(to_bottom,transparent,#000_0.75rem,#000_calc(100%-var(--row)*0.4),transparent)]"
+                : "border-t border-bone/10"
+            }
+          >
+          <ul ref={list} className="will-change-transform">
             {tracks.map((m, i) => {
               const isActive = m.key === mix;
               return (
-                <li key={m.key} data-reveal data-delay={i * 0.04}>
+                <li key={m.key} {...(windowed ? {} : { "data-reveal": true, "data-delay": i * 0.04 })} className={windowed ? "h-(--row)" : undefined}>
                   <button
+                    onFocus={windowed ? () => focusRow(i) : undefined}
                     type="button"
                     onClick={() => {
                       if (!m.player) {
@@ -167,7 +237,7 @@ export function Music({ songs = [] }: { songs?: CmsItem[] }) {
                     }}
                     aria-pressed={isActive}
                     data-sound-stop
-                    className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-4 border-b border-bone/10 py-3 text-left transition-colors hover:bg-char/70 md:grid-cols-[3rem_auto_1fr_auto_auto] md:gap-6"
+                    className="group grid h-full w-full grid-cols-[auto_1fr_auto] items-center gap-4 border-b border-bone/10 py-3 text-left transition-colors hover:bg-char/70 md:grid-cols-[3rem_auto_1fr_auto_auto] md:gap-6"
                   >
                     <span className="hidden text-[10px] tracking-[0.3em] text-mute md:block">{String(i + 1).padStart(2, "0")}</span>
                     <span className="relative size-14 overflow-hidden bg-char md:size-16">
@@ -188,6 +258,8 @@ export function Music({ songs = [] }: { songs?: CmsItem[] }) {
               );
             })}
           </ul>
+          </div>
+          </div>
         </div>
 
         {/* Ambient experience */}

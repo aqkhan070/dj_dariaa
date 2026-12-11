@@ -131,7 +131,7 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
   };
 
   return (
-    <section ref={ref} id="gallery" aria-labelledby="gallery-h" className="relative bg-ink py-28 md:py-44">
+    <section ref={ref} id="gallery" aria-labelledby="gallery-h" className="relative overflow-x-clip bg-ink py-28 md:py-44">
       <div className="mx-auto max-w-[1440px] px-5 md:px-10">
         <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
           <SectionHeading
@@ -159,7 +159,7 @@ export function Gallery({ items = [], igPosts = [] }: { items?: CmsItem[]; igPos
         </div>
 
         {/* Masonry */}
-        <ul className="mt-14 columns-2 gap-3 md:mt-20 md:columns-3 md:gap-5 xl:columns-4">
+        <ul data-zoom-out className="mt-14 columns-2 gap-3 md:mt-20 md:columns-3 md:gap-5 xl:columns-4">
           {tiles.map((t) => (
             <li key={t.href ?? t.src} className="mb-3 break-inside-avoid md:mb-5">
               {t.embed ? (

@@ -52,10 +52,46 @@ export function Hero() {
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = gsap.context(() => {
       const st = { trigger: el, start: "top top", end: "bottom top", scrub: true };
-      gsap.to("[data-title]", { yPercent: 28, scale: 0.94, ease: "none", scrollTrigger: st });
       gsap.to("[data-ghost-wrap]", { yPercent: -18, ease: "none", scrollTrigger: st });
       gsap.to("[data-bg]", { yPercent: 14, ease: "none", scrollTrigger: st });
-      gsap.to("[data-content]", { opacity: 0, ease: "none", scrollTrigger: { ...st, end: "70% top" } });
+      gsap.to("[data-fade-out]", { opacity: 0, ease: "none", scrollTrigger: { ...st, end: "55% top" } });
+
+      // The DARYA title travels down the page and lands on the matching word
+      // at the top of About, where the two swap without a visible jump.
+      const title = el.querySelector<HTMLElement>("[data-title]");
+      const anchor = el.querySelector<HTMLElement>("[data-title-anchor]");
+      const land = document.querySelector<HTMLElement>("[data-hero-land]");
+      if (title && anchor && land) {
+        const docTop = (n: HTMLElement) => n.getBoundingClientRect().top + window.scrollY;
+        const dist = () => docTop(land) - docTop(anchor);
+        const travel = () => Math.max(window.innerHeight * 0.45, dist() - window.innerHeight * 0.28);
+        let landed: boolean | null = null;
+        const swap = (p: number) => {
+          const done = p >= 0.999;
+          if (done === landed) return;
+          landed = done;
+          gsap.set(title, { autoAlpha: done ? 0 : 1 });
+          gsap.set(land, { autoAlpha: done ? 1 : 0 });
+        };
+        const tween = gsap.fromTo(
+          title,
+          { y: 0 },
+          {
+            y: () => dist(),
+            ease: "sine.inOut",
+            scrollTrigger: {
+              trigger: el,
+              start: "top top",
+              end: () => `+=${travel()}`,
+              scrub: true,
+              invalidateOnRefresh: true,
+              onUpdate: (self) => swap(self.progress),
+              onRefresh: (self) => swap(self.progress),
+            },
+          },
+        );
+        swap(tween.scrollTrigger?.progress ?? 0);
+      }
     }, el);
 
     const spot = el.querySelector<HTMLElement>("[data-spot]");
@@ -90,9 +126,10 @@ export function Hero() {
       ref={root}
       id="top"
       aria-label="DJ Darya — introduction"
-      className="relative h-[100svh] min-h-[540px] overflow-hidden bg-ink"
+      className="relative z-20 h-[100svh] min-h-[540px] overflow-x-clip bg-ink"
     >
       {/* ---------- Atmosphere ---------- */}
+      <div className="absolute inset-0 overflow-hidden">
       <div data-bg className="absolute inset-0 -top-[8%] h-[116%]">
         {site.hero.image && !site.hero.video && (
           <>
@@ -134,6 +171,7 @@ export function Hero() {
         <div className="absolute inset-x-0 bottom-0 h-[55%] bg-[radial-gradient(60%_70%_at_50%_100%,rgb(181_18_38/0.42),rgb(112_13_27/0.18)_45%,transparent_75%)]" />
         <Smoke className="absolute inset-0 h-full w-full opacity-80" />
       </div>
+      </div>
       <div
         data-spot
         aria-hidden
@@ -144,7 +182,7 @@ export function Hero() {
 
       {/* ---------- Content ---------- */}
       <div data-content className="relative z-10 flex h-full flex-col px-5 pt-24 pb-6 md:px-10 md:pt-28 md:pb-8 [@media(max-height:820px)]:pt-20 [@media(max-height:820px)]:pb-5">
-        <div className="flex items-start justify-between text-[10px] tracking-[0.32em] text-mute uppercase md:text-[11px]">
+        <div data-fade-out className="flex items-start justify-between text-[10px] tracking-[0.32em] text-mute uppercase md:text-[11px]">
           <p data-fade>
             Resident DJ <span className="text-crimson">/</span> {site.events.residency.venue}
           </p>
@@ -155,9 +193,9 @@ export function Hero() {
           </p>
         </div>
 
-        <div className="relative mt-auto mb-auto [perspective:1200px]">
+        <div data-title-anchor className="relative mt-auto mb-auto [perspective:1200px]">
           {/* Ghost outline layer */}
-          <div data-ghost-wrap aria-hidden className="pointer-events-none absolute inset-x-0 -top-[14%] flex justify-center">
+          <div data-ghost-wrap data-fade-out aria-hidden className="pointer-events-none absolute inset-x-0 -top-[14%] flex justify-center">
             <span
               data-ghost
               className="text-outline font-display text-[56vw] md:text-[clamp(7rem,min(44vw,62svh),44rem)] leading-[0.8] tracking-[-0.01em] select-none"
@@ -182,7 +220,7 @@ export function Hero() {
             </span>
           </h1>
 
-          <div className="mx-auto mt-4 flex max-w-5xl flex-col items-center gap-7 md:mt-6 [@media(max-height:820px)]:mt-3 [@media(max-height:820px)]:gap-4">
+          <div data-fade-out className="mx-auto mt-4 flex max-w-5xl flex-col items-center gap-7 md:mt-6 [@media(max-height:820px)]:mt-3 [@media(max-height:820px)]:gap-4">
             <div data-rule className="h-px w-full max-w-md origin-center bg-gradient-to-r from-transparent via-crimson to-transparent" />
             <p
               data-fade
@@ -205,6 +243,7 @@ export function Hero() {
         </div>
 
         {/* Bottom bar */}
+        <div data-fade-out>
         <div data-fade className="grid grid-cols-2 items-end gap-4 md:grid-cols-3">
           <button
             type="button"
@@ -232,6 +271,7 @@ export function Hero() {
               {on ? "Sound on" : waiting ? "Tap anywhere for sound" : "Enter with sound"}
             </button>
           </div>
+        </div>
         </div>
       </div>
       <style>{`@keyframes scrollcue{0%{transform:translateY(-100%)}60%,100%{transform:translateY(200%)}}`}</style>

@@ -9,6 +9,8 @@ import { gsap } from "./gsap";
  *  [data-reveal-line]  → masked line slide-up (wrap in overflow-hidden)
  *  [data-reveal-img]   → clip-path curtain + inner scale settle
  *  [data-parallax="n"] → subtle scrubbed parallax (n = yPercent travel)
+ *  [data-diagonal="d"] → scrubbed diagonal drift; sign = direction (−1 left, 1 right), size = speed
+ *  [data-zoom-out]     → starts slightly zoomed in, settles to 1 as it scrolls into view
  */
 export function useReveal(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -54,6 +56,32 @@ export function useReveal(ref: RefObject<HTMLElement | null>) {
             ease: "none",
             scrollTrigger: { trigger: node, start: "top bottom", end: "bottom top", scrub: true },
           },
+        );
+      });
+      const mm = gsap.matchMedia();
+      mm.add({ wide: "(min-width: 768px)", narrow: "(max-width: 767px)" }, (c) => {
+        const reach = c.conditions?.wide ? 1 : 0.45; // gentler sideways travel on phones
+        gsap.utils.toArray<HTMLElement>("[data-diagonal]").forEach((node) => {
+          const d = Number(node.dataset.diagonal || 1);
+          const dir = Math.sign(d) || 1;
+          const speed = Math.abs(d);
+          gsap.fromTo(
+            node,
+            { xPercent: -dir * 7 * speed * reach, yPercent: 9 * speed },
+            {
+              xPercent: dir * 7 * speed * reach,
+              yPercent: -9 * speed,
+              ease: "none",
+              scrollTrigger: { trigger: node, start: "top bottom", end: "bottom top", scrub: true },
+            },
+          );
+        });
+      });
+      gsap.utils.toArray<HTMLElement>("[data-zoom-out]").forEach((node) => {
+        gsap.fromTo(
+          node,
+          { scale: 1.14, transformOrigin: "50% 0%" },
+          { scale: 1, ease: "none", scrollTrigger: { trigger: node, start: "top bottom", end: "top 30%", scrub: true } },
         );
       });
     }, el);

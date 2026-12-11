@@ -5,7 +5,14 @@ import { nav, phoneDigits, site, socials } from "@/content/site";
 import type { Settings } from "@/lib/cms/types";
 import { scrollToId } from "../SmoothScroll";
 import { SocialIcon } from "../ui/SocialIcon";
-import { Visualizer } from "../sound/Visualizer";
+
+/** Equalizer bars with fixed, varied timings (no randomness → no hydration mismatch). */
+const BARS = Array.from({ length: 46 }, (_, i) => ({
+  dur: 0.55 + ((i * 37) % 11) / 16,
+  delay: -(((i * 0.173) % 1) + ((i * 7) % 3) * 0.21),
+  lo: 0.12 + ((i * 13) % 5) / 25,
+  hi: 0.62 + ((i * 29) % 7) / 18,
+}));
 
 export function Footer({ settings }: { settings: Settings }) {
   const wa = phoneDigits(settings.whatsapp);
@@ -64,12 +71,25 @@ export function Footer({ settings }: { settings: Settings }) {
         </div>
       </div>
 
+      {/* DARYA with a live equalizer playing inside the letterforms.
+          White letters × bar layer (multiply) on black, then screened onto the page:
+          black drops out, so only the lit letterforms remain. */}
       <div aria-hidden className="pointer-events-none relative mt-16 flex justify-center select-none">
-        <Visualizer bars={72} idle={0.75} mirror className="absolute inset-x-[4%] top-[8%] bottom-[8%] h-[84%] w-[92%] opacity-45" />
-        <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_50%,transparent_30%,#080808_95%)]" />
-        <span className="relative font-display text-[34vw] leading-[0.75] text-transparent [-webkit-text-stroke:1px_rgb(181_18_38/0.7)]">
-          DARYA
-        </span>
+        <div className="relative overflow-hidden bg-black p-[2vw] mix-blend-screen">
+          <span className="block font-display text-[34vw] leading-[0.75] text-white">DARYA</span>
+          <span className="eq absolute inset-0 flex items-end justify-between gap-[0.35vw] bg-[#2a080e] px-[2vw] mix-blend-multiply">
+            {BARS.map((b, i) => (
+              <span
+                key={i}
+                className="eq-bar h-full flex-1 rounded-t-[2px] bg-gradient-to-t from-crimson via-[#ff3b52] to-[#ffd1d6]"
+                style={{ animationDuration: `${b.dur}s`, animationDelay: `${b.delay}s`, ["--lo" as string]: b.lo, ["--hi" as string]: b.hi }}
+              />
+            ))}
+          </span>
+          <span className="absolute inset-0 p-[2vw] font-display text-[34vw] leading-[0.75] text-transparent [-webkit-text-stroke:1px_rgb(181_18_38/0.85)]">
+            DARYA
+          </span>
+        </div>
       </div>
 
       <div className="mx-auto mt-6 flex max-w-[1440px] items-center justify-between px-5 text-[10px] tracking-[0.3em] text-mute uppercase md:px-10">

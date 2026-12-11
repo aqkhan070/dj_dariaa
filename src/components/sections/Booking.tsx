@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Copy, Loader2, Phone } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Loader2, Mail, Phone } from "lucide-react";
 import { phoneDigits, site } from "@/content/site";
 import type { Settings } from "@/lib/cms/types";
 import { useReveal } from "@/lib/useReveal";
@@ -105,6 +105,10 @@ export function Booking({ settings }: { settings: Settings }) {
   return (
     <section ref={ref} id="booking" aria-labelledby="booking-h" className="relative overflow-hidden bg-ink py-28 md:py-44">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(70%_60%_at_20%_100%,rgb(112_13_27/0.45),transparent_70%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-[radial-gradient(50%_60%_at_80%_0%,rgb(181_18_38/0.18),transparent_70%)]" />
+      <div aria-hidden data-parallax="14" className="pointer-events-none absolute -right-[4vw] bottom-10 select-none">
+        <span className="text-outline font-display text-[30vw] leading-none opacity-60 md:text-[20vw]">BOOK</span>
+      </div>
       <div className="relative mx-auto grid max-w-[1440px] grid-cols-12 gap-x-6 gap-y-16 px-5 md:px-10">
         <div className="col-span-12 lg:col-span-5">
           <SectionHeading
@@ -117,29 +121,57 @@ export function Booking({ settings }: { settings: Settings }) {
             Club nights, private events and international dates. Share the essentials and the team will come
             back to you.
           </p>
-          <div data-reveal className="mt-10 space-y-3 text-[11px] tracking-[0.3em] uppercase">
-            <a href={site.links.instagramDm} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-bone/85 hover:text-crimson">
-              <SocialIcon id="instagram" tone="brand" className="size-5" /> DM {site.handle}
-            </a>
-            {wa && (
-              <>
-                <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-bone/85 hover:text-crimson">
-                  <SocialIcon id="whatsapp" tone="brand" className="size-5" /> WhatsApp {settings.whatsapp}
-                </a>
-                <a href={`tel:+${wa}`} className="flex items-center gap-3 text-bone/85 hover:text-crimson">
-                  <Phone className="size-5 text-crimson" strokeWidth={1.5} /> Call
-                </a>
-              </>
-            )}
-            {settings.bookingEmail && (
-              <a href={`mailto:${settings.bookingEmail}`} className="block normal-case tracking-[0.15em] text-bone/85 hover:text-crimson">
-                {settings.bookingEmail}
+          <ul data-reveal className="mt-8 flex flex-wrap gap-2">
+            {["Club nights", "Private events", "International"].map((t) => (
+              <li key={t} className="rounded-full border border-bone/15 px-3.5 py-2 text-[10px] tracking-[0.28em] text-bone/80 uppercase">
+                {t}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            {[
+              { key: "ig", href: site.links.instagramDm, ext: true, icon: <SocialIcon id="instagram" tone="brand" className="size-5" />, label: "Instagram DM", sub: site.handle },
+              ...(wa
+                ? [
+                    { key: "wa", href: `https://wa.me/${wa}`, ext: true, icon: <SocialIcon id="whatsapp" tone="brand" className="size-5" />, label: "WhatsApp", sub: settings.whatsapp },
+                    { key: "call", href: `tel:+${wa}`, ext: false, icon: <Phone className="size-5 text-crimson" strokeWidth={1.5} />, label: "Call", sub: settings.whatsapp },
+                  ]
+                : []),
+              ...(settings.bookingEmail
+                ? [{ key: "mail", href: `mailto:${settings.bookingEmail}`, ext: false, icon: <Mail className="size-5 text-crimson" strokeWidth={1.5} />, label: "Email", sub: settings.bookingEmail }]
+                : []),
+            ].map((c, i) => (
+              <a
+                key={c.key}
+                data-reveal
+                data-delay={i * 0.06}
+                href={c.href}
+                {...(c.ext ? { target: "_blank", rel: "noreferrer" } : {})}
+                className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md transition-[transform,border-color,background-color] duration-500 ease-(--ease-out-expo) hover:-translate-y-0.5 hover:border-crimson/50 hover:bg-white/[0.06]"
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-bone/[0.05] ring-1 ring-white/10 transition-transform duration-500 group-hover:scale-110">{c.icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10px] tracking-[0.3em] text-bone uppercase">{c.label}</span>
+                  <span className="mt-1 block truncate text-[13px] text-mute">{c.sub}</span>
+                </span>
+                <ArrowUpRight className="size-4 shrink-0 text-bone/40 transition-transform duration-500 group-hover:rotate-45 group-hover:text-bone" strokeWidth={1.5} />
               </a>
-            )}
+            ))}
           </div>
         </div>
 
-        <div className="col-span-12 lg:col-span-6 lg:col-start-7">
+        <div data-reveal className="booking-panel relative col-span-12 rounded-[2rem] p-px lg:col-span-7 lg:col-start-6">
+          <div className="relative rounded-[calc(2rem-1px)] border border-white/[0.06] bg-[linear-gradient(160deg,rgb(255_255_255/0.06),rgb(255_255_255/0.015)_40%,rgb(8_8_8/0.6))] p-6 shadow-[0_40px_120px_-40px_rgb(181_18_38/0.45)] backdrop-blur-xl sm:p-8 md:p-12">
+          <div className="mb-10 flex items-center justify-between gap-4 border-b border-bone/10 pb-6">
+            <p className="font-display text-3xl leading-none text-bone md:text-4xl">Booking inquiry</p>
+            <span className="flex items-center gap-2 text-[10px] tracking-[0.3em] text-mute uppercase">
+              <span className="relative flex size-2">
+                <span className="absolute inset-0 animate-ping rounded-full bg-crimson/70 motion-reduce:animate-none" />
+                <span className="relative size-2 rounded-full bg-crimson" />
+              </span>
+              Open for dates
+            </span>
+          </div>
           <AnimatePresence mode="wait">
             {status === "sent" ? (
               <motion.div key="sent" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="border-t border-crimson pt-10" role="status">
@@ -221,7 +253,7 @@ export function Booking({ settings }: { settings: Settings }) {
                 <input type="text" name="company" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
 
                 <div data-reveal className="col-span-2 flex flex-wrap items-center gap-6 pt-2">
-                  <CTA type="submit" disabled={status === "sending"}>
+                  <CTA type="submit" disabled={status === "sending"} className="w-full justify-center shadow-[0_18px_50px_-12px_rgb(181_18_38/0.7)] sm:w-auto">
                     {status === "sending" ? (
                       <span className="inline-flex items-center gap-2">
                         <Loader2 className="size-4 animate-spin" /> Sending
@@ -239,6 +271,7 @@ export function Booking({ settings }: { settings: Settings }) {
               </motion.form>
             )}
           </AnimatePresence>
+          </div>
         </div>
       </div>
     </section>

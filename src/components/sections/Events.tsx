@@ -2,13 +2,33 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowUpRight, MapPin, Play } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import { site } from "@/content/site";
 import type { CmsItem } from "@/lib/cms/types";
 import { useReveal } from "@/lib/useReveal";
 import { useSound } from "../sound/SoundProvider";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Media } from "../ui/Media";
+
+/** Frosted-glass YouTube play button: blurred pane, soft reflection, red glow. */
+function GlassYouTube() {
+  return (
+    <span className="relative grid h-14 w-20 place-items-center sm:h-20 sm:w-28 md:h-24 md:w-34">
+      {/* glow */}
+      <span aria-hidden className="absolute inset-2 rounded-[1.75rem] bg-[#ff0033]/45 blur-2xl transition-opacity duration-500 group-hover:opacity-100 md:opacity-70" />
+      {/* glass pane */}
+      <span className="relative grid size-full place-items-center overflow-hidden rounded-[1.6rem] border border-white/25 bg-white/[0.08] shadow-[inset_0_1px_0_rgb(255_255_255/0.35),inset_0_-12px_24px_rgb(0_0_0/0.25),0_20px_50px_-10px_rgb(0_0_0/0.6)] backdrop-blur-xl backdrop-saturate-150 transition-[transform,background-color,border-color] duration-500 ease-(--ease-out-expo) group-hover:scale-[1.06] group-hover:border-white/40 group-hover:bg-white/[0.14]">
+        {/* reflection */}
+        <span aria-hidden className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
+        <span aria-hidden className="absolute -left-1/3 top-0 h-full w-1/3 -skew-x-12 bg-white/15 blur-md transition-transform duration-1000 ease-(--ease-out-expo) group-hover:translate-x-[420%]" />
+        {/* play mark in YouTube red */}
+        <svg viewBox="0 0 24 24" aria-hidden className="relative size-6 translate-x-0.5 drop-shadow-[0_0_14px_rgb(255_0_51/0.85)] sm:size-8 md:size-9">
+          <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" fill="#ff0033" />
+        </svg>
+      </span>
+    </span>
+  );
+}
 
 const fmt = (iso: string) => {
   const d = new Date(`${iso}T00:00:00`);
@@ -42,7 +62,7 @@ export function Events({ events = [] }: { events?: CmsItem[] }) {
   ].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <section ref={ref} id="events" aria-labelledby="events-h" className="relative bg-ink py-28 md:py-44">
+    <section ref={ref} id="events" aria-labelledby="events-h" className="relative overflow-x-clip bg-ink py-28 md:py-44">
       <div className="mx-auto max-w-[1440px] px-5 md:px-10">
         <SectionHeading
           id="events-h"
@@ -124,7 +144,7 @@ export function Events({ events = [] }: { events?: CmsItem[] }) {
 
         {/* Live sets (YouTube) + performance photo */}
         <div className="mt-20 grid grid-cols-12 gap-6 md:mt-28">
-          <figure className="col-span-12 md:col-span-8">
+          <figure data-diagonal="-1" className="col-span-12 md:col-span-8">
             <div data-reveal-img className="relative aspect-video overflow-hidden bg-char">
               <div className="absolute inset-0">
                 {video ? (
@@ -155,9 +175,7 @@ export function Events({ events = [] }: { events?: CmsItem[] }) {
                     />
                     <span className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/20 to-transparent" />
                     <span className="absolute inset-0 grid place-items-center">
-                      <span className="grid size-20 place-items-center rounded-full bg-crimson shadow-[0_0_60px_rgb(181_18_38/0.6)] transition-transform duration-500 group-hover:scale-110 md:size-24">
-                        <Play className="size-7 translate-x-0.5 fill-bone text-bone" />
-                      </span>
+                      <GlassYouTube />
                     </span>
                     <span className="absolute bottom-5 left-5 text-left md:bottom-8 md:left-8">
                       <span className="block text-[10px] tracking-[0.35em] text-crimson uppercase">YouTube playlist</span>
@@ -168,7 +186,7 @@ export function Events({ events = [] }: { events?: CmsItem[] }) {
               </div>
             </div>
           </figure>
-          <figure className="col-span-10 col-start-3 md:col-span-4 md:col-start-9 md:mt-32">
+          <figure data-diagonal="1.5" className="col-span-10 col-start-3 md:col-span-4 md:col-start-9 md:mt-32">
             <div data-reveal-img className="group relative aspect-[3/4] overflow-hidden bg-char">
               <div className="absolute inset-0 transition-transform duration-[1.6s] ease-(--ease-out-expo) group-hover:scale-105">
                 <Media slot={media[0]} sizes="(min-width:768px) 33vw, 80vw" />

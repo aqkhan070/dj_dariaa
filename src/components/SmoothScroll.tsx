@@ -25,7 +25,21 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    // Embeds (Instagram, players) resize after load; re-measure scroll triggers when the page height changes.
+    let t = 0;
+    let lastH = document.body.scrollHeight;
+    const ro = new ResizeObserver(() => {
+      const h = document.body.scrollHeight;
+      if (Math.abs(h - lastH) < 2) return;
+      lastH = h;
+      clearTimeout(t);
+      t = window.setTimeout(() => ScrollTrigger.refresh(), 250);
+    });
+    ro.observe(document.body);
+
     return () => {
+      ro.disconnect();
+      clearTimeout(t);
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisInstance = null;
