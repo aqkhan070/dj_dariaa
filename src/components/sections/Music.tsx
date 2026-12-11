@@ -10,6 +10,7 @@ import { useReveal } from "@/lib/useReveal";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Visualizer } from "../sound/Visualizer";
+import { GlassSoundCloud } from "../ui/GlassSoundCloud";
 import { useSound } from "../sound/SoundProvider";
 
 type Player = { kind: "mixcloud" | "soundcloud" | "youtube" | "audio"; src: string };
@@ -177,17 +178,7 @@ export function Music({ songs = [] }: { songs?: CmsItem[] }) {
               <h3 className="mt-3 font-display text-5xl leading-[0.92] text-bone md:text-7xl">{featured.title}</h3>
               <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-mute">{featured.blurb}</p>
             </div>
-            <div className="overflow-hidden border border-bone/10 bg-ink">
-              <iframe
-                title={`${featured.title} — SoundCloud player`}
-                src={scSrc}
-                width="100%"
-                height="166"
-                allow="autoplay; encrypted-media"
-                loading="lazy"
-                className="block"
-              />
-            </div>
+            <GlassSoundCloud src={scSrc} title={featured.title} artist={featured.artist} url={featured.url} onPlay={stop} />
           </div>
         </div>
 
